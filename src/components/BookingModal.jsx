@@ -6,6 +6,7 @@ import {
 import { useHotel } from '../lib/hotel'
 import {
   telHref, waLink, formatMoney, currencyOf, planLabel, rateFor, lowestRate, availablePlans, RESIDENCIES,
+  EXTRA_GUEST_FEE, extraGuests, extraGuestFee, nightlyFor,
 } from '../lib/hotelData'
 import { useFocusTrap } from '../lib/useFocusTrap'
 import { downloadReceipt } from '../lib/bookingReceipt'
@@ -100,6 +101,9 @@ export default function BookingModal({ isOpen, onClose, preselected = {} }) {
   // will be charged (the server re-checks it on submit anyway).
   const { rooms: hotelRooms, settings, refresh } = useHotel()
   const [serverRooms,  setServerRooms]  = useState(null)
+  // The extra-guest charge the server will actually apply, per currency and per
+  // night. Null until /config answers, so the built-in figure is used meanwhile.
+  const [serverFee,    setServerFee]    = useState(null)
   const [serverPause,  setServerPause]  = useState(null)   // message when the server says booking is paused
   const ROOMS = useMemo(
     () => hotelRooms.map((r) => (serverRooms?.[r.id] ? { ...r, ...serverRooms[r.id] } : r)),
@@ -131,11 +135,23 @@ export default function BookingModal({ isOpen, onClose, preselected = {} }) {
   const nights      = data.checkIn && data.checkOut
     ? Math.max(0, Math.ceil((new Date(data.checkOut) - new Date(data.checkIn)) / 86_400_000))
     : 0
-  // How this stay is priced: guest type (Kenyan resident pays KES, international pays USD) and meal plan.
+  // How this stay is priced: guest type (Kenyan resident pays KES, international
+  // pays USD), meal plan, and the flat per-night charge for every guest after the
+  // first (a second guest in a Standard Room is 3,500 + 1,000 = 4,500 a night).
+  // The fee table the server sends wins over the built-in one, so the total on
+  // screen is always the total that will be charged.
   const international = data.residency === 'international'
   const currency      = currencyOf(data.residency)
-  const nightly       = room ? rateFor(room, data.residency, data.plan) : null
+  const fees          = serverFee || EXTRA_GUEST_FEE
+  const baseRate      = room ? rateFor(room, data.residency, data.plan) : null
+  const extra         = extraGuests(data.guests)
+  const feePerNight   = room ? extraGuestFee(data.residency, data.guests, fees) : 0
+  const nightly       = room ? nightlyFor(room, data.residency, data.plan, data.guests, fees) : null
   const total         = room && nights && nightly != null ? Math.round(nightly * nights * 100) / 100 : 0
+  // Shown under the guest picker, so the extra charge is never a surprise at payment.
+  const guestHint     = room && room.maxGuests > 1
+    ? `A second guest adds ${money(extraGuestFee(data.residency, 2, fees), currency)} a night.`
+    : ''
   // International guests are quoted in dollars and pay at the hotel, so M-Pesa never applies to them.
   const payOnline     = paymentsLive && !international
   const minCheckout = data.checkIn
@@ -165,13 +181,14 @@ export default function BookingModal({ isOpen, onClose, preselected = {} }) {
     // step 4 can render the right flow before the guest ever submits. Uses
     // a short retry so a cold-start blip doesn't wrongly fall back to
     // reservation-only mode for a site that's actually taking live payments.
-    setServerRooms(null); setServerPause(null)
+    setServerRooms(null); setServerPause(null); setServerFee(null)
     refresh({ fresh: true })     // pick up anything the hotel changed in the Studio a moment ago
     fetchWithRetry(`${API}/api/booking/config`, undefined, { retries: 2, delayMs: 2000 })
       .then(r => r.json())
       .then(cfg => {
         setPaymentsLive(Boolean(cfg.live))
         if (cfg.rooms) setServerRooms(cfg.rooms)
+        if (cfg.extraGuestFee) setServerFee(cfg.extraGuestFee)
         setServerPause(cfg.bookingOpen === false ? (cfg.pausedMessage || true) : null)
       })
       .catch(() => setPaymentsLive(false))
@@ -496,10 +513,10 @@ export default function BookingModal({ isOpen, onClose, preselected = {} }) {
 
         {/* ── Body ────────────────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto px-8 py-7">
-          {step === 0 && <StepRoom     rooms={ROOMS} currency={currency} nightly={nightly} data={data} set={set} errors={errors} clearErr={clearErr} today={today} minCheckout={minCheckout} room={room} nights={nights} total={total} />}
+          {step === 0 && <StepRoom     rooms={ROOMS} currency={currency} baseRate={baseRate} feePerNight={feePerNight} extra={extra} guestHint={guestHint} data={data} set={set} errors={errors} clearErr={clearErr} today={today} minCheckout={minCheckout} room={room} nights={nights} total={total} />}
           {step === 1 && <StepDetails  data={data} set={set} errors={errors} clearErr={clearErr} international={international} />}
           {step === 2 && <StepId       data={data} handleFile={handleFile} errors={errors} international={international} />}
-          {step === 3 && <StepReview   data={data} room={room} nights={nights} total={total} currency={currency} />}
+          {step === 3 && <StepReview   data={data} room={room} nights={nights} total={total} currency={currency} extra={extra} feePerNight={feePerNight} baseRate={baseRate} />}
           {step === 4 && <StepPayment  data={data} set={set} errors={errors} clearErr={clearErr} total={total} currency={currency} international={international} payState={payState} slowConnect={slowConnect} paymentsLive={payOnline} />}
           {step === 5 && <StepDone     bookingRef={bookingRef} data={data} total={total} paid={paidOnline} onClose={onClose} currency={currency} />}
         </div>
@@ -564,7 +581,7 @@ export default function BookingModal({ isOpen, onClose, preselected = {} }) {
 }
 
 // ─── Step 0 — Room & Dates ────────────────────────────────────────────────────
-function StepRoom({ rooms, currency, nightly, data, set, errors, clearErr, today, minCheckout, room, nights, total }) {
+function StepRoom({ rooms, currency, baseRate, feePerNight, extra, guestHint, data, set, errors, clearErr, today, minCheckout, room, nights, total }) {
   const plans = room ? availablePlans(room, data.residency) : []
 
   // Switching guest type changes the currency and the plans on offer: keep the choices valid.
@@ -713,15 +730,22 @@ function StepRoom({ rooms, currency, nightly, data, set, errors, clearErr, today
             <option key={n} value={n}>{n} {n === 1 ? 'Guest' : 'Guests'}</option>
           ))}
         </select>
+        {guestHint && <p className="text-[10.5px] text-ink/68 mt-1.5">{guestHint}</p>}
       </Field>
 
-      {/* Total */}
+      {/* Total — the extra-guest charge on its own line, so the arithmetic is checkable */}
       {nights > 0 && room && (
         <div className="border border-stone/30 p-5">
           <div className="flex justify-between text-sm text-ink/78">
             <span>{room.label} · {planLabel(data.plan)}</span>
-            <span>{money(nightly ?? 0, currency)} × {nights} night{nights !== 1 ? 's' : ''}</span>
+            <span>{money(baseRate ?? 0, currency)} × {nights} night{nights !== 1 ? 's' : ''}</span>
           </div>
+          {extra > 0 && (
+            <div className="flex justify-between text-sm text-ink/78 mt-2">
+              <span>{extra === 1 ? 'Second guest' : `${extra} extra guests`}</span>
+              <span>{money(feePerNight, currency)} × {nights} night{nights !== 1 ? 's' : ''}</span>
+            </div>
+          )}
           {data.plan === 'bb' && room.note && (
             <p className="text-[10.5px] text-ink/68 mt-1">{room.note}</p>
           )}
@@ -855,7 +879,7 @@ function Zone({ label, file, preview, error, onChange }) {
 }
 
 // ─── Step 3 — Review ──────────────────────────────────────────────────────────
-function StepReview({ data, room, nights, total, currency }) {
+function StepReview({ data, room, nights, total, currency, extra, feePerNight, baseRate }) {
   return (
     <div className="space-y-6">
       <p className="text-[13px] text-ink/75">Review your details before payment.</p>
@@ -869,6 +893,8 @@ function StepReview({ data, room, nights, total, currency }) {
           ['Check-out', fmtDate(data.checkOut)],
           ['Duration',  `${nights} night${nights !== 1 ? 's' : ''}`],
           ['Guests',    `${data.guests}`],
+          ['Per night', money(baseRate ?? 0, currency)],
+          ...(extra > 0 ? [[extra === 1 ? 'Second guest' : `${extra} extra guests`, `${money(feePerNight, currency)} / night`]] : []),
           ['Name',      data.name],
           ['Phone',     data.phone],
           ['Email',     data.email],

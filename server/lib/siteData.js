@@ -191,6 +191,37 @@ const planLabel = (plan) => PLANS.find((p) => p.id === plan)?.label ?? plan
 /** Nightly rate for a room / guest type / meal plan, or null if it is not offered. */
 const rateFor = (room, residency, plan) => room?.rates?.[bucket(residency)]?.[plan] ?? null
 
+// ---- extra guests ----
+// The nightly rate covers the first guest. Every guest after that adds a fixed
+// amount per night, in the currency that guest is quoted in: a second person in
+// a Standard Room is 3,500 + 1,000 = 4,500 a night, so two nights cost 9,000.
+// It is one number for the whole hotel rather than a per-room field. Mirrors
+// src/lib/hotelData.js (tests/hotel.test.mjs fails if the two drift apart).
+const EXTRA_GUEST_FEE = { local: 1000, intl: 8 }          // KES / USD per extra guest, per night
+
+/** How many guests are charged the extra-guest fee (0 for a single guest). */
+const extraGuests = (guests) => {
+  const n = Number(guests)
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) - 1 : 0
+}
+
+/** What the extra guests add per night, in this guest's currency (0 for one guest). */
+const extraGuestFee = (residency, guests, fees = EXTRA_GUEST_FEE) =>
+  Math.round(extraGuests(guests) * (fees?.[bucket(residency)] ?? 0) * 100) / 100
+
+/** What one night costs for this room, guest type, meal plan and party size — null if not offered. */
+const nightlyFor = (room, residency, plan, guests = 1, fees = EXTRA_GUEST_FEE) => {
+  const rate = rateFor(room, residency, plan)
+  return rate == null ? null : Math.round((rate + extraGuestFee(residency, guests, fees)) * 100) / 100
+}
+
+/** The whole stay: room rate plus extra guests, times the nights. This is what is charged. */
+const totalFor = (room, residency, plan, nights, guests = 1, fees = EXTRA_GUEST_FEE) => {
+  const nightly = nightlyFor(room, residency, plan, guests, fees)
+  const n = Number(nights)
+  return nightly == null || !Number.isFinite(n) || n < 1 ? 0 : Math.round(nightly * n * 100) / 100
+}
+
 /** "KES 3,500" / "USD 62": the currency is always spelled out. */
 const formatMoney = (amount, currency = 'KES') =>
   `${currency} ${Number(amount).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`
@@ -268,5 +299,6 @@ function resetSiteDataCache() { cache = null; inflight = null }
 module.exports = {
   getSiteData, resetSiteDataCache, normalizeRooms, normalizeSettings,
   PLANS, RESIDENCIES, rateFor, currencyOf, planLabel, formatMoney,
+  EXTRA_GUEST_FEE, extraGuests, extraGuestFee, nightlyFor, totalFor,
   DEFAULT_ROOMS, DEFAULT_SETTINGS, PRICE_MIN, PRICE_MAX, USD_MIN, USD_MAX, GUESTS_MIN, GUESTS_MAX, TTL_MS,
 }

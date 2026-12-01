@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import {
   DEFAULT_ROOMS, DEFAULT_SETTINGS, mergeRooms, mergeSettings, telHref, waLink, kesFormat, PRICE_MIN, PRICE_MAX, USD_MIN, USD_MAX,
   rateFor, availablePlans, lowestRate, formatMoney, currencyOf, planLabel,
+  EXTRA_GUEST_FEE, extraGuests, extraGuestFee, nightlyFor, totalFor,
 } from '../src/lib/hotelData.js'
 import { buildSeed } from '../scripts/generate-studio-seed.mjs'
 
@@ -95,6 +96,26 @@ test('parity: the same CMS data gives the same rooms and settings on the website
   }
 })
 
+test('parity: the extra-guest charge is identical on the website and the server', () => {
+  assert.deepEqual(server.EXTRA_GUEST_FEE, EXTRA_GUEST_FEE)
+  assert.equal(server.extraGuestFee('local', 2), extraGuestFee('local', 2))
+  assert.equal(server.extraGuestFee('international', 3), extraGuestFee('international', 3))
+  for (const r of DEFAULT_ROOMS) {
+    for (const residency of ['local', 'international']) {
+      for (const plan of ['bb', 'hb', 'fb']) {
+        for (const guests of [1, 2, 3, 4]) {
+          // A one-guest difference here means somebody is being charged a price the other side never showed.
+          assert.equal(
+            server.totalFor(server.DEFAULT_ROOMS[r.id], residency, plan, 2, guests),
+            totalFor(r, residency, plan, 2, guests),
+            `${r.id} ${residency} ${plan} ${guests} guests`,
+          )
+        }
+      }
+    }
+  }
+})
+
 // ---------- the Studio starter file ----------
 
 test('studio/seed.ndjson matches the site\'s built-in values (regenerate with scripts/generate-studio-seed.mjs)', () => {
@@ -150,6 +171,48 @@ test('currency and plan helpers', () => {
   assert.equal(formatMoney(62, 'USD'), 'USD 62')
   assert.equal(formatMoney(82.5, 'USD'), 'USD 82.5')
   assert.equal(formatMoney(10000), 'KES 10,000')
+})
+
+test('a second guest adds 1,000 a night in every room, and 8 dollars for international visitors', () => {
+  // The hotel rule, verbatim: Standard Room is 3,500 a night, a second guest makes
+  // it 4,500, so two nights cost 9,000.
+  const standard = DEFAULT_ROOMS[0]
+  assert.equal(nightlyFor(standard, 'local', 'bb', 1), 3500)
+  assert.equal(nightlyFor(standard, 'local', 'bb', 2), 4500)
+  assert.equal(totalFor(standard, 'local', 'bb', 2, 2), 9000)
+  assert.equal(totalFor(standard, 'local', 'bb', 2, 1), 7000)
+
+  // The same 1,000 applies to every room and every plan, not just the Standard.
+  for (const r of DEFAULT_ROOMS) {
+    for (const { id: plan } of availablePlans(r, 'local')) {
+      const base = rateFor(r, 'local', plan)
+      assert.equal(nightlyFor(r, 'local', plan, 1), base, `${r.id} ${plan}: one guest`)
+      assert.equal(nightlyFor(r, 'local', plan, 2), base + 1000, `${r.id} ${plan}: two guests`)
+      assert.equal(totalFor(r, 'local', plan, 3, 2), (base + 1000) * 3, `${r.id} ${plan}: three nights`)
+    }
+    for (const { id: plan } of availablePlans(r, 'international')) {
+      const base = rateFor(r, 'international', plan)
+      assert.equal(nightlyFor(r, 'international', plan, 2), base + 8, `${r.id} ${plan}: two guests in dollars`)
+    }
+  }
+
+  // Rooms that take three or four guests charge the fee for each one after the first.
+  const executive = DEFAULT_ROOMS.find((r) => r.id === 'executive')
+  assert.equal(extraGuests(1), 0)
+  assert.equal(extraGuests(2), 1)
+  assert.equal(extraGuests(4), 3)
+  assert.equal(extraGuestFee('local', 1), 0)
+  assert.equal(extraGuestFee('local', 3), 2000)
+  assert.equal(nightlyFor(executive, 'local', 'bb', 4), 10000 + 3000)
+
+  // Junk guest counts never invent a charge, and an unoffered plan stays unoffered.
+  for (const bad of [undefined, null, 0, -1, NaN, 'x', {}]) {
+    assert.equal(extraGuests(bad), 0, String(bad))
+    assert.equal(nightlyFor(standard, 'local', 'bb', bad), 3500, String(bad))
+  }
+  assert.equal(nightlyFor(DEFAULT_ROOMS.find((r) => r.id === 'super-deluxe'), 'local', 'hb', 2), null)
+  assert.equal(totalFor(DEFAULT_ROOMS.find((r) => r.id === 'super-deluxe'), 'local', 'hb', 2, 2), 0)
+  assert.equal(totalFor(standard, 'local', 'bb', 0, 2), 0)
 })
 
 test('the Kenyan resident rates are exactly the ones the hotel quoted', () => {

@@ -5,7 +5,7 @@ const axios      = require('axios')
 const rateLimit  = require('express-rate-limit')
 const store      = require('../store')
 const { createTransporter } = require('../lib/mailer')
-const { getSiteData, rateFor, currencyOf, planLabel, formatMoney, PLANS, RESIDENCIES } = require('../lib/siteData')
+const { getSiteData, rateFor, currencyOf, planLabel, formatMoney, PLANS, RESIDENCIES, EXTRA_GUEST_FEE, extraGuests, extraGuestFee, totalFor } = require('../lib/siteData')
 const { renderEmail } = require('../lib/emailTemplate')
 const { buildReceiptPdf, receiptFilename } = require('../lib/receiptPdf')
 const { buildInvite } = require('../lib/calendarInvite')
@@ -590,6 +590,9 @@ router.get('/config', async (req, res) => {
     bookingOpen: settings.bookingOpen,
     pausedMessage: settings.bookingPausedMessage,
     rooms: publicRooms(rooms),
+    // What a second (and further) guest adds per night, per currency, so the page
+    // shows the same total the server will charge.
+    extraGuestFee: EXTRA_GUEST_FEE,
   })
 })
 
@@ -672,7 +675,12 @@ router.post(
       let nightly = rateFor(catalogEntry, residency, plan)
       if (nightly == null) return unavailablePlan(catalogEntry)
       const currency = currencyOf(residency)
-      let amount = Math.round(nightly * nights * 100) / 100
+      // The room rate covers the first guest; every guest after that adds the
+      // hotel's flat per-night charge (a second guest in a Standard Room is
+      // 3,500 + 1,000 = 4,500 a night). The total comes from the same helper the
+      // page uses, so the browser and the charge can never disagree.
+      let feePerNight = extraGuestFee(residency, guestsNum)
+      let amount = totalFor(catalogEntry, residency, plan, nights, guestsNum)
 
       // The browser sends the total it SHOWED the guest. The server's price is the
       // one that counts, so if they differ, never charge silently: re-read the
@@ -684,11 +692,16 @@ router.post(
         catalogEntry = lookupRoom(site.rooms, room) || catalogEntry
         nightly = rateFor(catalogEntry, residency, plan)
         if (nightly == null) return unavailablePlan(catalogEntry)
-        amount = Math.round(nightly * nights * 100) / 100
+        feePerNight = extraGuestFee(residency, guestsNum)
+        amount = totalFor(catalogEntry, residency, plan, nights, guestsNum)
         if (expected !== amount) {
+          const extra = extraGuests(guestsNum)
+          const guestNote = extra > 0
+            ? ` plus ${formatMoney(feePerNight, currency)} a night for ${extra === 1 ? 'the second guest' : `the ${extra} extra guests`}`
+            : ''
           return fail(
             res, 409,
-            `The ${planLabel(plan)} rate for ${catalogEntry.label} has just been updated to ${formatMoney(nightly, currency)} per night. Your new total is ${formatMoney(amount, currency)}. Please review it and confirm.`,
+            `The ${planLabel(plan)} rate for ${catalogEntry.label} has just been updated to ${formatMoney(nightly, currency)} per night${guestNote}. Your new total is ${formatMoney(amount, currency)}. Please review it and confirm.`,
             0, 'room',
             { code: 'price_changed', amount, currency, nightlyRate: nightly, rooms: publicRooms(site.rooms) },
           )

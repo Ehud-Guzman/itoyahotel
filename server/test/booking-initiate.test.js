@@ -102,6 +102,30 @@ test('the price comes from the server: nights/labels from the client are ignored
   assert.equal(sent.length, before)
 })
 
+test('a second guest adds KES 1,000 a night, and an old total that leaves it out is refused', async () => {
+  // One guest: the plain room rate (Standard B&B, 2 nights x 3,500).
+  const one = await initiate(form({ guests: '1', expectedAmount: '7000' }))
+  assert.equal(one.status, 200)
+  assert.equal((await store.getByRef((await one.json()).ref)).b.amount, 7000)
+
+  // Two guests: 3,500 + 1,000 a night, so 9,000 for two nights.
+  const two = await initiate(form({ guests: '2', expectedAmount: '9000' }))
+  assert.equal(two.status, 200)
+  const saved = await store.getByRef((await two.json()).ref)
+  assert.equal(saved.b.amount, 9000)
+  assert.equal(saved.b.guests, 2)
+
+  // A page still showing 7,000 for two guests is never charged that silently.
+  const stale = await initiate(form({ guests: '2', expectedAmount: '7000' }))
+  const body = await stale.json()
+  assert.equal(stale.status, 409)
+  assert.equal(body.code, 'price_changed')
+  assert.equal(body.amount, 9000)
+  assert.equal(body.nightlyRate, 3500)                 // the room rate alone, as quoted
+  assert.match(body.message, /second guest/)
+  assert.match(body.message, /KES 9,000/)
+})
+
 test('a hostile guest name cannot reach the attachment filenames', async () => {
   const res = await initiate(form({ name: '../../etc/passwd\r\nBcc: attacker@evil.test' }))
   assert.equal(res.status, 200)

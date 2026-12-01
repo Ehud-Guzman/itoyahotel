@@ -209,6 +209,38 @@ export const lowestRate = (room, residency) => {
   return rates.length ? Math.min(...rates) : null
 }
 
+// ---- extra guests ----
+// The nightly rate covers the first guest. Every guest after that adds a fixed
+// amount per night, in the currency that guest is quoted in: a second person in
+// a Standard Room is 3,500 + 1,000 = 4,500 a night, so two nights cost 9,000.
+// It is one number for the whole hotel rather than a per-room field, because the
+// hotel asked for the same 1,000 in every room.
+// Mirrored in server/lib/siteData.js; tests/hotel.test.mjs fails if they drift.
+export const EXTRA_GUEST_FEE = { local: 1000, intl: 8 }   // KES / USD per extra guest, per night
+
+/** How many guests are charged the extra-guest fee (0 for a single guest). */
+export const extraGuests = (guests) => {
+  const n = Number(guests)
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) - 1 : 0
+}
+
+/** What the extra guests add per night, in this guest's currency (0 for one guest). */
+export const extraGuestFee = (residency, guests, fees = EXTRA_GUEST_FEE) =>
+  Math.round(extraGuests(guests) * (fees?.[bucket(residency)] ?? 0) * 100) / 100
+
+/** What one night costs for this room, guest type, meal plan and party size — null if not offered. */
+export const nightlyFor = (room, residency, plan, guests = 1, fees = EXTRA_GUEST_FEE) => {
+  const rate = rateFor(room, residency, plan)
+  return rate == null ? null : Math.round((rate + extraGuestFee(residency, guests, fees)) * 100) / 100
+}
+
+/** The whole stay: room rate plus extra guests, times the nights. 0 when the plan is not offered. */
+export const totalFor = (room, residency, plan, nights, guests = 1, fees = EXTRA_GUEST_FEE) => {
+  const nightly = nightlyFor(room, residency, plan, guests, fees)
+  const n = Number(nights)
+  return nightly == null || !Number.isFinite(n) || n < 1 ? 0 : Math.round(nightly * n * 100) / 100
+}
+
 /** "KES 3,500" / "USD 62": the currency is always spelled out so nobody mistakes the two. */
 export const formatMoney = (amount, currency = 'KES') =>
   `${currency} ${Number(amount).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`

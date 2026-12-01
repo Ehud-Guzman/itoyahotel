@@ -92,7 +92,7 @@ test('a Kenyan resident booking still goes through M-Pesa in shillings when it i
   assert.equal((await store.getByRef(body.ref)).b.currency, 'KES')
 })
 
-test('the dollar rates are exactly the ones the hotel quoted', async () => {
+test('the dollar rates are exactly the ones the hotel quoted, plus 8 dollars a night for a second guest', async () => {
   const expectations = [
     ['standard', 'bb', 62], ['standard', 'hb', 80], ['standard', 'fb', 97],
     ['deluxe', 'bb', 106], ['deluxe', 'hb', 124], ['deluxe', 'fb', 142],
@@ -100,9 +100,11 @@ test('the dollar rates are exactly the ones the hotel quoted', async () => {
   ]
   for (const [room, plan, usd] of expectations) {
     const guests = room === 'standard' ? '1' : '2'
-    const res = await book(intl({ room, plan, guests, expectedAmount: String(usd * 2) }), { back: false })
+    // A second guest is USD 8 a night on top of the room rate: Deluxe B&B is 106 + 8 = 114.
+    const perNight = guests === '2' ? usd + 8 : usd
+    const res = await book(intl({ room, plan, guests, expectedAmount: String(perNight * 2) }), { back: false })
     assert.equal(res.status, 200, `${room} ${plan}: ${JSON.stringify(await res.clone().json())}`)
-    assert.equal((await store.getByRef((await res.json()).ref)).b.amount, usd * 2, `${room} ${plan}`)
+    assert.equal((await store.getByRef((await res.json()).ref)).b.amount, perNight * 2, `${room} ${plan}`)
   }
 })
 
@@ -122,19 +124,21 @@ test('a plan that is not offered is refused (Super Deluxe has no shilling Half B
   assert.equal(calls.stkPush.length, 0)
 })
 
-test('the Kenyan resident rates are exactly the ones the hotel quoted, charged through M-Pesa in shillings', async () => {
+test('the Kenyan resident rates are exactly the ones the hotel quoted, plus 1,000 a night for the second guest, charged through M-Pesa in shillings', async () => {
   const expectations = [
     ['standard', 'bb', 3500], ['standard', 'hb', 4500], ['standard', 'fb', 5500],
     ['deluxe', 'bb', 6000], ['deluxe', 'hb', 7000], ['deluxe', 'fb', 8000],
     ['executive', 'bb', 10000], ['executive', 'hb', 11000], ['executive', 'fb', 12000],
   ]
   for (const [room, plan, kes] of expectations) {
-    const res = await book({ residency: 'local', room, plan, guests: '2', expectedAmount: String(kes * 2) }, {})
+    // Two guests, two nights: (rate + 1,000) a night. Standard B&B is (3,500 + 1,000) x 2 = 9,000.
+    const total = (kes + 1000) * 2
+    const res = await book({ residency: 'local', room, plan, guests: '2', expectedAmount: String(total) }, {})
     assert.equal(res.status, 200, `${room} ${plan}: ${JSON.stringify(await res.clone().json())}`)
     const saved = await store.getByRef((await res.json()).ref)
-    assert.equal(saved.b.amount, kes * 2, `${room} ${plan}`)
+    assert.equal(saved.b.amount, total, `${room} ${plan}`)
     assert.equal(saved.b.currency, 'KES')
-    assert.equal(calls.stkPush.at(-1).Amount, kes * 2, `M-Pesa amount for ${room} ${plan}`)
+    assert.equal(calls.stkPush.at(-1).Amount, total, `M-Pesa amount for ${room} ${plan}`)
   }
 })
 
@@ -195,13 +199,13 @@ test('emails show the currency, guest type and meal plan, and attach just the pa
   const hotel = sent.find((m) => m.to === 'hotel@example.test')
   const guest = sent.find((m) => m.to === 'anna@example.com')
   assert.match(hotel.subject, /\[International\]/)
-  assert.match(hotel.html, /USD 248/)                                  // 2 nights x USD 124
+  assert.match(hotel.html, /USD 264/)                                  // 2 nights x (124 room + 8 second guest)
   assert.match(hotel.html, /Half Board/)
   assert.match(hotel.html, /International visitor \(USD\)/)
   // The passport page is the only image; the receipt and invite travel with it.
   assert.equal(hotel.attachments.length, 3)
   assert.deepEqual(hotel.attachments.filter((f) => f.startsWith('ID-')), ['ID-front-Anna-Visitor.jpg'])
-  assert.match(guest.html, /USD 248/)
+  assert.match(guest.html, /USD 264/)
   assert.doesNotMatch(guest.html, /M-Pesa/)                            // no mention of a payment method we do not offer them
 })
 
@@ -213,4 +217,5 @@ test('/config exposes both rate tables so the page can show exactly what will be
   assert.deepEqual(cfg.rooms.standard.rates.local, { bb: 3500, hb: 4500, fb: 5500 })
   assert.deepEqual(cfg.rooms.executive.rates.local, { bb: 10000, hb: 11000, fb: 12000 })
   assert.equal(cfg.rooms.standard.price, 3500)                         // kept for older cached pages
+  assert.deepEqual(cfg.extraGuestFee, { local: 1000, intl: 8 })        // and what a second guest adds a night
 })
