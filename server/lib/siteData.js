@@ -22,7 +22,10 @@ const PRICE_MAX = 200000
 const USD_MIN = 10             // USD per night
 const USD_MAX = 5000
 const GUESTS_MIN = 1
-const GUESTS_MAX = 10
+// Two is the real cap: every room is single or double occupancy, so capacity is
+// 2 across the board. Anything a Studio document claims above two is ignored and
+// the room's built-in value is used instead. Mirrors src/lib/hotelData.js.
+const GUESTS_MAX = 2
 
 const TTL_MS = 60 * 1000
 const STALE_MS = 24 * 60 * 60 * 1000
@@ -48,9 +51,9 @@ const room = (tag, label, maxGuests, local, intl) => ({
 
 const DEFAULT_ROOMS = {
   'standard':     room('Standard',     'Standard Room',     2, { bb: 3500,  hb: 4500,  fb: 5500 },  { bb: 62,  hb: 80,  fb: 97 }),
-  'deluxe':       room('Deluxe',       'Deluxe Room',       3, { bb: 6000,  hb: 7000,  fb: 8000 },  { bb: 106, hb: 124, fb: 142 }),
-  'super-deluxe': room('Super Deluxe', 'Super Deluxe Room', 3, { bb: 7000,  hb: null, fb: null }, NONE),
-  'executive':    room('Executive',    'Executive Room',    4, { bb: 10000, hb: 11000, fb: 12000 }, { bb: 162, hb: 179, fb: 197 }),
+  'deluxe':       room('Deluxe',       'Deluxe Room',       2, { bb: 6000,  hb: 7000,  fb: 8000 },  { bb: 106, hb: 124, fb: 142 }),
+  'super-deluxe': room('Super Deluxe', 'Super Deluxe Room', 2, { bb: 7000,  hb: null, fb: null }, NONE),
+  'executive':    room('Executive',    'Executive Room',    2, { bb: 10000, hb: 11000, fb: 12000 }, { bb: 162, hb: 179, fb: 197 }),
 }
 
 const DEFAULT_SETTINGS = {

@@ -129,14 +129,21 @@ test('an unavailable room cannot be booked online', async () => {
   assert.equal((await book({ room: 'deluxe' })).status, 200)         // other rooms are unaffected
 })
 
-test('max guests follows the Studio', async () => {
+test('max guests follows the Studio, but never past two', async () => {
   cms.rooms = [{ roomType: 'standard', maxGuests: 1 }]
   const res = await book({ guests: '2' })
   assert.equal(res.status, 400)
   assert.match((await res.json()).message, /up to 1 guest/)
+  cms.rooms = [{ roomType: 'standard', maxGuests: 2 }]
+  resetSiteDataCache()
+  assert.equal((await book({ guests: '2' })).status, 200)
+  // An older Studio document saying 4 is ignored: the room still fits two people, so
+  // the third guest is refused rather than quietly accepted at the door.
   cms.rooms = [{ roomType: 'standard', maxGuests: 4 }]
   resetSiteDataCache()
-  assert.equal((await book({ guests: '4' })).status, 200)
+  const tooMany = await book({ guests: '3' })
+  assert.equal(tooMany.status, 400)
+  assert.match((await tooMany.json()).message, /up to 2 guests/)
 })
 
 test('pausing online booking in the Studio stops new bookings with the hotel\'s own message', async () => {

@@ -15,7 +15,11 @@ export const PRICE_MAX = 200000
 export const USD_MIN = 10           // USD per night
 export const USD_MAX = 5000
 export const GUESTS_MIN = 1
-export const GUESTS_MAX = 10
+// Every room holds one or two guests — one room, single or double occupancy —
+// so two is also the ceiling for a value coming from the Studio: a stale "4"
+// sitting in the CMS falls back to the room's built-in two rather than quietly
+// re-opening a party size the hotel does not sell.
+export const GUESTS_MAX = 2
 
 // ---- how a stay is priced ----
 // Two kinds of guest, three meal plans. Kenyan residents pay in shillings,
@@ -36,6 +40,10 @@ const NONE = { bb: null, hb: null, fb: null }
 // The four bookable room types. The ids are what the server and the Studio's
 // "Room type" dropdown agree on; the rest is the built-in default. `rates` is
 // per room per night; null means "not offered online".
+//
+// Every room holds two people at most (single or double occupancy), so capacity
+// is 2 across the board — the booking form therefore offers one or two guests,
+// and a second guest is the only extra guest there is.
 const room = (id, tag, label, maxGuests, local, intl) => ({
   id, tag, label, maxGuests,
   price: local.bb,                      // the Kenyan-resident Bed & Breakfast rate (kept for older code paths)
@@ -46,9 +54,9 @@ const room = (id, tag, label, maxGuests, local, intl) => ({
 
 export const DEFAULT_ROOMS = [
   room('standard',     'Standard',     'Standard Room',     2, { bb: 3500,  hb: 4500,  fb: 5500 },  { bb: 62,  hb: 80,  fb: 97 }),
-  room('deluxe',       'Deluxe',       'Deluxe Room',       3, { bb: 6000,  hb: 7000,  fb: 8000 },  { bb: 106, hb: 124, fb: 142 }),
-  room('super-deluxe', 'Super Deluxe', 'Super Deluxe Room', 3, { bb: 7000,  hb: null, fb: null }, NONE),
-  room('executive',    'Executive',    'Executive Room',    4, { bb: 10000, hb: 11000, fb: 12000 }, { bb: 162, hb: 179, fb: 197 }),
+  room('deluxe',       'Deluxe',       'Deluxe Room',       2, { bb: 6000,  hb: 7000,  fb: 8000 },  { bb: 106, hb: 124, fb: 142 }),
+  room('super-deluxe', 'Super Deluxe', 'Super Deluxe Room', 2, { bb: 7000,  hb: null, fb: null }, NONE),
+  room('executive',    'Executive',    'Executive Room',    2, { bb: 10000, hb: 11000, fb: 12000 }, { bb: 162, hb: 179, fb: 197 }),
 ]
 
 export const DEFAULT_SETTINGS = {

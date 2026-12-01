@@ -42,13 +42,13 @@ Each room has its rates in two boxes of the form:
 - **Leave a rate box blank** to keep the rate the website already has. Every room already has its Bed & Breakfast, Half Board and Full Board rates, except **Super Deluxe**, which so far has only Bed & Breakfast for Kenyan residents and no dollar rates. Fill in its other boxes when you are ready and the extra plans appear on the booking form.
 - **Enter 0** to stop offering that plan.
 - The booking form only shows the plans that have a rate. A guest picks *Kenyan resident* or *International visitor*, then a meal plan, and sees the total in the right currency. A room with no dollar rates at all (Super Deluxe, until you add them) shows "Please enquire" to international visitors.
-- **A second guest costs KES 1,000 more a night, in every room.** The rate above is for one guest: a Standard Room at 3,500 is 4,500 a night for two guests, so two nights come to 9,000. The booking form adds this by itself and shows it as its own line ("Second guest") before the total, so the guest can check the arithmetic. For international visitors the same extra guest is USD 8 a night. Rooms that take more than two guests add the same amount for each guest after the first. To change this figure, ask your web developer — it is set in one place, not per room.
+- **A second guest costs KES 1,000 more a night, in every room.** The rate above is for one guest: a Standard Room at 3,500 is 4,500 a night for two guests, so two nights come to 9,000. The booking form adds this by itself and shows it as its own line ("Second guest") before the total, so the guest can check the arithmetic. For international visitors the same extra guest is USD 8 a night. Every room holds two people, so the second guest is the only extra charge there is. To change this figure, ask your web developer — it is set in one place, not per room.
 - **International visitors reserve online and pay at the hotel.** They are never sent an M-Pesa request. The booking, the confirmation email and your admin list all show the dollar amount, the meal plan and "International".
 - The hotel confirms a guest's residency at check-in with their ID or passport. International visitors upload their passport photo page (a second page, such as the visa, is optional).
 
 ### The rest of the room
 
-- **Maximum guests**: the booking form will not accept more.
+- **Maximum guests**: every room holds **two** people, so leave this at 2. The quick-search bar and the booking form both book **one room for 1 or 2 guests** and will not accept more.
 - **Available for online booking**: switch **off** when that room type is full or out of service. It then shows as *Unavailable* and cannot be booked online. Switch on again to reopen it.
 - **Price note**, the room's **name**, **description** and **photos**. Leave description and photos empty to keep the ones already on the website.
 

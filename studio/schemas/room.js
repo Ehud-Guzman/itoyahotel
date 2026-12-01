@@ -145,8 +145,9 @@ export const room = {
       name:        'maxGuests',
       title:       'Maximum guests',
       type:        'number',
-      description: 'The most guests allowed in this room. The booking form will not accept more.',
-      validation:  (Rule) => Rule.required().integer().min(1).max(10),
+      description: 'Every room holds one or two guests, so this is 2. The booking form offers exactly one room for 1 or 2 guests and will not accept more. Leave it at 2 unless the room itself changes.',
+      initialValue: 2,
+      validation:  (Rule) => Rule.required().integer().min(1).max(2),
     },
     {
       name:         'available',

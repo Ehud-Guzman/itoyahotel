@@ -10,11 +10,11 @@ const {
 
 test('rooms: valid edits are applied per room type', () => {
   const rooms = normalizeRooms([
-    { roomType: 'standard', title: 'Garden Room', tag: 'Garden', pricePerNight: 4200, maxGuests: 3, available: true, priceNote: 'Breakfast included' },
+    { roomType: 'standard', title: 'Garden Room', tag: 'Garden', pricePerNight: 4200, maxGuests: 1, available: true, priceNote: 'Breakfast included' },
     { roomType: 'executive', pricePerNight: 12000.4 },
   ])
   assert.deepEqual(rooms.standard, {
-    tag: 'Garden', label: 'Garden Room', price: 4200, maxGuests: 3, note: 'Breakfast included', available: true,
+    tag: 'Garden', label: 'Garden Room', price: 4200, maxGuests: 1, note: 'Breakfast included', available: true,
     rates: { local: { bb: 4200, hb: 4500, fb: 5500 }, intl: DEFAULT_ROOMS.standard.rates.intl },   // dollar rates untouched
   })
   assert.equal(rooms.executive.price, 12000)                   // rounded
@@ -36,7 +36,12 @@ test('rooms: occupancy, availability, unknown types and duplicates', () => {
   assert.equal(normalizeRooms([{ roomType: 'deluxe', maxGuests: 0 }]).deluxe.maxGuests, DEFAULT_ROOMS.deluxe.maxGuests)
   assert.equal(normalizeRooms([{ roomType: 'deluxe', maxGuests: 11 }]).deluxe.maxGuests, DEFAULT_ROOMS.deluxe.maxGuests)
   assert.equal(normalizeRooms([{ roomType: 'deluxe', maxGuests: 2.5 }]).deluxe.maxGuests, DEFAULT_ROOMS.deluxe.maxGuests)
-  assert.equal(normalizeRooms([{ roomType: 'deluxe', maxGuests: 5 }]).deluxe.maxGuests, 5)
+  // Every room holds two people at most, so a Studio document claiming 3, 4 or 5
+  // keeps the room at 2 instead of letting a bigger party be booked.
+  assert.equal(normalizeRooms([{ roomType: 'deluxe', maxGuests: 3 }]).deluxe.maxGuests, 2)
+  assert.equal(normalizeRooms([{ roomType: 'deluxe', maxGuests: 4 }]).deluxe.maxGuests, 2)
+  assert.equal(normalizeRooms([{ roomType: 'deluxe', maxGuests: 5 }]).deluxe.maxGuests, 2)
+  assert.equal(normalizeRooms([{ roomType: 'deluxe', maxGuests: 1 }]).deluxe.maxGuests, 1)
   assert.equal(normalizeRooms([{ roomType: 'deluxe', available: false }]).deluxe.available, false)
   assert.equal(normalizeRooms([{ roomType: 'deluxe' }]).deluxe.available, true)                  // missing = available
   assert.deepEqual(Object.keys(normalizeRooms([{ roomType: 'penthouse', pricePerNight: 1 }])), Object.keys(DEFAULT_ROOMS))

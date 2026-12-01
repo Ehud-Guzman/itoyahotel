@@ -726,7 +726,7 @@ function StepRoom({ rooms, currency, baseRate, feePerNight, extra, guestHint, da
           value={data.guests} onChange={e => set('guests', Number(e.target.value))}
           className={inp(errors.guests)}
         >
-          {Array.from({ length: room?.maxGuests ?? 4 }, (_, i) => i + 1).map(n => (
+          {Array.from({ length: room?.maxGuests ?? 2 }, (_, i) => i + 1).map(n => (
             <option key={n} value={n}>{n} {n === 1 ? 'Guest' : 'Guests'}</option>
           ))}
         </select>

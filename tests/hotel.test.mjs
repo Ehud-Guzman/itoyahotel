@@ -16,10 +16,10 @@ const server = require('../server/lib/siteData.js')
 // ---------- the website's rules ----------
 
 test('rooms: a Studio edit changes that room only, and untouched fields keep their built-in values', () => {
-  const rooms = mergeRooms([{ roomType: 'deluxe', pricePerNight: 6500, maxGuests: 4, title: 'Garden Deluxe' }])
+  const rooms = mergeRooms([{ roomType: 'deluxe', pricePerNight: 6500, maxGuests: 1, title: 'Garden Deluxe' }])
   const deluxe = rooms.find((r) => r.id === 'deluxe')
   assert.equal(deluxe.price, 6500)
-  assert.equal(deluxe.maxGuests, 4)
+  assert.equal(deluxe.maxGuests, 1)
   assert.equal(deluxe.label, 'Garden Deluxe')
   assert.equal(deluxe.tag, 'Deluxe')                              // not edited
   assert.deepEqual(rooms.find((r) => r.id === 'standard'), DEFAULT_ROOMS[0])
@@ -30,8 +30,30 @@ test('rooms: a bad price or guest count never reaches the page', () => {
   for (const bad of [0, 5, PRICE_MIN - 1, PRICE_MAX + 1, NaN, '3500', null]) {
     assert.equal(mergeRooms([{ roomType: 'standard', pricePerNight: bad }])[0].price, 3500, String(bad))
   }
-  assert.equal(mergeRooms([{ roomType: 'standard', maxGuests: 99 }])[0].maxGuests, 2)
+  // Nothing takes more than two guests, so 3, 4 or 99 all fall back to the room's own 2.
+  for (const claimed of [3, 4, 99, 2.5]) {
+    assert.equal(mergeRooms([{ roomType: 'standard', maxGuests: claimed }])[0].maxGuests, 2, String(claimed))
+  }
   assert.equal(mergeRooms([{ roomType: 'standard', available: false }])[0].available, false)
+})
+
+test('every room holds one or two guests, and the website and the server agree', () => {
+  for (const r of DEFAULT_ROOMS) {
+    assert.equal(r.maxGuests, 2, `${r.id} on the website`)
+    assert.equal(server.DEFAULT_ROOMS[r.id].maxGuests, 2, `${r.id} on the server`)
+  }
+  // A leftover "4" in an older Studio document cannot re-open a larger party size.
+  for (const claimed of [3, 4, 10]) {
+    const web = mergeRooms([{ roomType: 'executive', maxGuests: claimed }]).find((r) => r.id === 'executive')
+    assert.equal(web.maxGuests, 2, `website, Studio says ${claimed}`)
+    assert.equal(server.normalizeRooms([{ roomType: 'executive', maxGuests: claimed }]).executive.maxGuests, 2, `server, Studio says ${claimed}`)
+  }
+  // A one-guest room is still allowed: that is a smaller room, not a bigger one.
+  assert.equal(mergeRooms([{ roomType: 'deluxe', maxGuests: 1 }]).find((r) => r.id === 'deluxe').maxGuests, 1)
+  assert.equal(server.normalizeRooms([{ roomType: 'deluxe', maxGuests: 1 }]).deluxe.maxGuests, 1)
+  // And the Studio's own field refuses to go above 2, so nobody can type it in.
+  const schema = fs.readFileSync(new URL('../studio/schemas/room.js', import.meta.url), 'utf8')
+  assert.match(schema, /name:\s*'maxGuests'[\s\S]*?\.min\(1\)\.max\(2\)/)
 })
 
 test('settings: bad entries fall back one field at a time', () => {
@@ -73,7 +95,7 @@ test('parity: the same CMS data gives the same rooms and settings on the website
   const awkward = [undefined, null, 0, 1, 499, 500, 3500, 3500.6, 200000, 200001, -1, NaN, Infinity, '3500', '', ' ', {}, [], [1], true, 'x'.repeat(100)]
   const roomSets = [
     [],
-    [{ roomType: 'standard', pricePerNight: 4200, maxGuests: 3, available: false, title: 'Garden', tag: 'G', priceNote: 'B&B' }],
+    [{ roomType: 'standard', pricePerNight: 4200, maxGuests: 1, available: false, title: 'Garden', tag: 'G', priceNote: 'B&B' }],
     [{ roomType: 'penthouse', pricePerNight: 9999 }, { roomType: 'executive', pricePerNight: 12345 }],
     [{ roomType: 'deluxe', pricePerNight: 6000 }, { roomType: 'deluxe', pricePerNight: 9000 }],
     ...awkward.map((v) => [{ roomType: 'super-deluxe', pricePerNight: v, maxGuests: v, available: v, title: v, tag: v, priceNote: v }]),
@@ -197,7 +219,8 @@ test('a second guest adds 1,000 a night in every room, and 8 dollars for interna
     }
   }
 
-  // Rooms that take three or four guests charge the fee for each one after the first.
+  // No room takes more than a second guest, but the helper still charges per extra
+  // guest, so a bigger room can be sold later without touching the maths.
   const executive = DEFAULT_ROOMS.find((r) => r.id === 'executive')
   assert.equal(extraGuests(1), 0)
   assert.equal(extraGuests(2), 1)
