@@ -65,7 +65,9 @@ export default function App() {
       </main>
       <Footer />
 
-      <BookingBar onBookNow={() => openBooking()} />
+      {/* Passed straight through: the bar sends { room, checkIn, checkOut, guests },
+          and openBooking is designed to take that object. */}
+      <BookingBar onBookNow={openBooking} />
 
       {/* Snow: lazy, motion-safe, and only mounted while the festive season is on */}
       <SeasonLayer />

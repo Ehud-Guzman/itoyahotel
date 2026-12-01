@@ -2,16 +2,8 @@ import { useState } from 'react'
 import { FiCalendar, FiUsers, FiChevronDown, FiBriefcase } from 'react-icons/fi'
 import { useHotel } from '../lib/hotel'
 import useBookingBarShown from '../lib/useBookingBarShown'
-
-const GUEST_OPTIONS = [
-  '1 Room, 1 Guest',
-  '1 Room, 2 Guests',
-  '2 Rooms, 2 Guests',
-  '2 Rooms, 3 Guests',
-  '2 Rooms, 4 Guests',
-  '3 Rooms, 4 Guests',
-  '3 Rooms, 6 Guests',
-]
+import { GUEST_OPTIONS, guestCountFrom } from '../lib/guestOptions'
+import { formatMoney, nightlyFor } from '../lib/hotelData'
 
 // Local calendar date as YYYY-MM-DD. toISOString() would give the UTC date,
 // which is still "yesterday" in Kenya (UTC+3) between midnight and 3am.
@@ -30,15 +22,6 @@ function tomorrowStr() {
   return addDays(todayStr(), 1)
 }
 
-// The quick-search bar supports multi-room phrasing ("2 Rooms, 3 Guests")
-// but the booking flow itself only ever books one room — pull out the guest
-// count and clamp it to what BookingModal's guest picker supports (1-4).
-function guestCountFrom(option) {
-  const match = /(\d+)\s*Guests?/i.exec(option)
-  const n = match ? parseInt(match[1], 10) : 1
-  return Math.min(4, Math.max(1, n))
-}
-
 export default function BookingBar({ onBookNow }) {
   const { visible, hiddenByScroll } = useBookingBarShown()
   const { rooms: ROOMS } = useHotel()      // live prices from the Studio
@@ -49,6 +32,11 @@ export default function BookingBar({ onBookNow }) {
   const [guests,   setGuests]   = useState(GUEST_OPTIONS[0])
 
   const selectedRoom  = ROOMS.find(r => r.id === roomId) ?? ROOMS[0]
+  // The rate beside the button has to be the rate for the party selected: the
+  // second guest is charged too (hotelData's extra-guest fee), so picking
+  // "1 Room, 2 Guests" turns a 3,500 room into 4,500 a night, not 3,500.
+  const guestCount    = guestCountFrom(guests)
+  const nightlyRate   = nightlyFor(selectedRoom, 'local', 'bb', guestCount) ?? selectedRoom.price
 
   const shown = visible && (!hiddenByScroll || hovering)
 
@@ -165,10 +153,10 @@ export default function BookingBar({ onBookNow }) {
               <div className="flex items-stretch">
                 <div className="border border-r-0 border-stone/35 px-4 py-[9px] flex flex-col justify-center min-w-[110px]">
                   <span className="text-[15px] font-serif text-ink leading-tight">
-                    KES {selectedRoom.price.toLocaleString('en-KE')}
+                    {formatMoney(nightlyRate, 'KES')}
                   </span>
                   <span className="text-[9.5px] font-sans text-ink/70 tracking-[0.1em]">
-                    {selectedRoom.label}
+                    {selectedRoom.label}{guestCount > 1 ? ` · ${guestCount} guests` : ''}
                   </span>
                 </div>
                 <button
@@ -176,7 +164,7 @@ export default function BookingBar({ onBookNow }) {
                     room: roomId,
                     checkIn,
                     checkOut,
-                    guests: guestCountFrom(guests),
+                    guests: guestCount,
                   })}
                   className="
                     bg-primary text-white

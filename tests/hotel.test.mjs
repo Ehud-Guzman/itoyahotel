@@ -7,6 +7,7 @@ import {
   rateFor, availablePlans, lowestRate, formatMoney, currencyOf, planLabel,
   EXTRA_GUEST_FEE, extraGuests, extraGuestFee, nightlyFor, totalFor,
 } from '../src/lib/hotelData.js'
+import { GUEST_OPTIONS, guestCountFrom } from '../src/lib/guestOptions.js'
 import { buildSeed } from '../scripts/generate-studio-seed.mjs'
 
 const require = createRequire(import.meta.url)
@@ -221,4 +222,31 @@ test('the Kenyan resident rates are exactly the ones the hotel quoted', () => {
   assert.deepEqual(local('deluxe'), { bb: 6000, hb: 7000, fb: 8000 })
   assert.deepEqual(local('executive'), { bb: 10000, hb: 11000, fb: 12000 })
   assert.deepEqual(local('super-deluxe'), { bb: 7000, hb: null, fb: null })               // only Bed & Breakfast quoted
+})
+
+test('the quick-search bar offers one room, for one or two guests, and knows the count', () => {
+  // One room, one or two people. Anything that mentions two or three rooms — or a
+  // party of three — is a promise the booking form cannot keep.
+  assert.deepEqual(GUEST_OPTIONS, ['1 Room, 1 Guest', '1 Room, 2 Guests'])
+  for (const option of GUEST_OPTIONS) {
+    assert.match(option, /^1 Room, [12] Guest(s)?$/, option)
+    assert.ok(!/Rooms/i.test(option), `${option} must not offer a second room`)
+  }
+
+  assert.equal(guestCountFrom('1 Room, 1 Guest'), 1)
+  assert.equal(guestCountFrom('1 Room, 2 Guests'), 2)
+
+  // The parser holds the one-room cap even when handed an option the bar no
+  // longer shows, and junk is a single guest rather than NaN.
+  assert.equal(guestCountFrom('2 Rooms, 3 Guests'), 2)
+  assert.equal(guestCountFrom('3 Rooms, 6 Guests'), 2)
+  for (const bad of [undefined, null, '', 'nonsense', {}, 0, -1]) {
+    assert.equal(guestCountFrom(bad), 1, String(bad))
+  }
+
+  // What the bar puts beside the button has to be the party's rate: the second
+  // guest is charged, so the price moves to 4,500 when it moves to 2 guests.
+  const standard = DEFAULT_ROOMS.find((r) => r.id === 'standard')
+  assert.equal(nightlyFor(standard, 'local', 'bb', guestCountFrom(GUEST_OPTIONS[0])), 3500)
+  assert.equal(nightlyFor(standard, 'local', 'bb', guestCountFrom(GUEST_OPTIONS[1])), 4500)
 })
