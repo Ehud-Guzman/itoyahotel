@@ -98,7 +98,7 @@ export const room = {
       title:       'Half Board: Kenyan residents (KES)',
       type:        'number',
       fieldset:    'local',
-      description: 'Leave blank if Half Board is not offered to Kenyan residents. Enter 0 to stop offering it.',
+      description: 'Leave blank to keep the rate the website already has. Enter 0 to stop offering Half Board to Kenyan residents.',
       validation:  (Rule) => Rule.min(0).max(200000),
     },
     {
@@ -106,7 +106,7 @@ export const room = {
       title:       'Full Board: Kenyan residents (KES)',
       type:        'number',
       fieldset:    'local',
-      description: 'Leave blank if Full Board is not offered to Kenyan residents. Enter 0 to stop offering it.',
+      description: 'Leave blank to keep the rate the website already has. Enter 0 to stop offering Full Board to Kenyan residents.',
       validation:  (Rule) => Rule.min(0).max(200000),
     },
     {

@@ -4,8 +4,8 @@
 //
 // The website reads the same documents (src/lib/hotelData.js holds the matching
 // defaults and validation). This is a separate copy because the server deploys
-// on its own and cannot import from src/; tests/hotel-parity.test.mjs fails if
-// the two drift apart.
+// on its own and cannot import from src/; the parity tests in
+// tests/hotel.test.mjs fail if the two drift apart.
 //
 // Why the server fetches this itself instead of trusting the browser: the browser
 // only ever tells us what price it SHOWED. The server decides what is charged, so
