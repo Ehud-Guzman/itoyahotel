@@ -21,7 +21,8 @@ const QUERY = `{
     facebookUrl, instagramUrl, bookingOpen, bookingPausedMessage, festiveTheme
   },
   "rooms": *[_type == "room" && defined(roomType)]{
-    roomType, title, tag, pricePerNight, maxGuests, available, priceNote
+    roomType, title, tag, pricePerNight, maxGuests, available, priceNote,
+    halfBoardPrice, fullBoardPrice, intlBedAndBreakfast, intlHalfBoard, intlFullBoard
   }
 }`
 

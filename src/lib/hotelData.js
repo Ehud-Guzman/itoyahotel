@@ -35,8 +35,6 @@ export const PLANS = [
   { id: 'fb', label: 'Full Board' },
 ]
 
-const NONE = { bb: null, hb: null, fb: null }
-
 // The four bookable room types. The ids are what the server and the Studio's
 // "Room type" dropdown agree on; the rest is the built-in default. `rates` is
 // per room per night; null means "not offered online".
@@ -52,11 +50,13 @@ const room = (id, tag, label, maxGuests, local, intl) => ({
   rates: { local: { ...local }, intl: { ...intl } },
 })
 
+// The hotel's tariff sheet: Bed & Breakfast / Half Board / Full Board, per room
+// per night. Kenyan residents in shillings, international visitors in dollars.
 export const DEFAULT_ROOMS = [
-  room('standard',     'Standard',     'Standard Room',     2, { bb: 3500,  hb: 4500,  fb: 5500 },  { bb: 62,  hb: 80,  fb: 97 }),
-  room('deluxe',       'Deluxe',       'Deluxe Room',       2, { bb: 6000,  hb: 7000,  fb: 8000 },  { bb: 106, hb: 124, fb: 142 }),
-  room('super-deluxe', 'Super Deluxe', 'Super Deluxe Room', 2, { bb: 7000,  hb: null, fb: null }, NONE),
-  room('executive',    'Executive',    'Executive Room',    2, { bb: 10000, hb: 11000, fb: 12000 }, { bb: 162, hb: 179, fb: 197 }),
+  room('standard',     'Standard',     'Standard Room',     2, { bb: 3500,  hb: 5500,  fb: 7000 },  { bb: 62,  hb: 80,  fb: 97 }),
+  room('deluxe',       'Deluxe',       'Deluxe Room',       2, { bb: 6000,  hb: 7500,  fb: 9000 },  { bb: 106, hb: 124, fb: 142 }),
+  room('super-deluxe', 'Super Deluxe', 'Super Deluxe Room', 2, { bb: 7000,  hb: 8500,  fb: 10000 }, { bb: 124, hb: 142, fb: 159 }),
+  room('executive',    'Executive',    'Executive Room',    2, { bb: 10000, hb: 11500, fb: 13000 }, { bb: 162, hb: 179, fb: 197 }),
 ]
 
 export const DEFAULT_SETTINGS = {
@@ -220,11 +220,12 @@ export const lowestRate = (room, residency) => {
 // ---- extra guests ----
 // The nightly rate covers the first guest. Every guest after that adds a fixed
 // amount per night, in the currency that guest is quoted in: a second person in
-// a Standard Room is 3,500 + 1,000 = 4,500 a night, so two nights cost 9,000.
-// It is one number for the whole hotel rather than a per-room field, because the
-// hotel asked for the same 1,000 in every room.
+// a Standard Room is 3,500 + 1,000 = 4,500 a night, so two nights cost 9,000;
+// an international visitor pays 16 dollars a night instead (Deluxe B&B is
+// 106 + 16 = 122). It is one number for the whole hotel rather than a per-room
+// field, because the hotel asked for the same figures in every room.
 // Mirrored in server/lib/siteData.js; tests/hotel.test.mjs fails if they drift.
-export const EXTRA_GUEST_FEE = { local: 1000, intl: 8 }   // KES / USD per extra guest, per night
+export const EXTRA_GUEST_FEE = { local: 1000, intl: 16 }   // KES / USD per extra guest, per night
 
 /** How many guests are charged the extra-guest fee (0 for a single guest). */
 export const extraGuests = (guests) => {

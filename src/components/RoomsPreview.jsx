@@ -269,6 +269,16 @@ export default function RoomsPreview({ onBookRoom }) {
             ))}
           </div>
 
+          {/* The full tariff and the hotel's booking terms, all in one place */}
+          <p className="mt-10 text-center font-sans font-light text-sm text-ink/70">
+            <a
+              href="#rates"
+              className="inline-block py-1 text-primary border-b border-gold hover:border-primary transition-colors duration-200"
+            >
+              Compare all rates, meal plans &amp; booking terms
+            </a>
+          </p>
+
         </div>
       </section>
 

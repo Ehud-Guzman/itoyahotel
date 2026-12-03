@@ -4,6 +4,7 @@ import Hero from './components/Hero'
 import AboutSection from './components/AboutSection'
 import SignatureExperiences from './components/SignatureExperiences'
 import RoomsPreview from './components/RoomsPreview'
+import RatesSection from './components/RatesSection'
 import DiningSection from './components/DiningSection'
 import ConferenceSection from './components/ConferenceSection'
 import EventsSection from './components/EventsSection'
@@ -49,6 +50,7 @@ export default function App() {
         <ReceptionSection />
         <AboutSection />
         <RoomsPreview onBookRoom={openBooking} />
+        <RatesSection onBookNow={() => openBooking()} />
         <DiningSection />
         <ConferenceSection />
         <EventsSection />

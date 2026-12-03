@@ -11,7 +11,8 @@ import {
 } from "react-icons/fa";
 import useBookingBarShown from "../lib/useBookingBarShown";
 import { useHotel } from "../lib/hotel";
-import { DEFAULT_ROOMS, DEFAULT_SETTINGS, PLANS, rateFor as planRate, formatMoney, telHref, waLink } from "../lib/hotelData";
+import { DEFAULT_ROOMS, DEFAULT_SETTINGS, PLANS, EXTRA_GUEST_FEE, rateFor as planRate, formatMoney, telHref, waLink } from "../lib/hotelData";
+import { HOTEL_POLICIES, policyText } from "../lib/hotelPolicies";
 
 // Live hotel facts (phones, hours, rates) from the Studio. `H` is refreshed on every
 // render of the chat (see syncHotel) and the answers below read it through getters at
@@ -31,6 +32,11 @@ const H = {
       .map(([label, rate]) => `${label} ${formatMoney(rate, currency)}`)
       .join(" · ");
   },
+  // "KES 1,000 a night for residents, USD 16 a night for international visitors"
+  // — the published charge for every guest after the first, written once here.
+  extraGuestLine() {
+    return `${formatMoney(EXTRA_GUEST_FEE.local, "KES")} a night for residents, ${formatMoney(EXTRA_GUEST_FEE.intl, "USD")} a night for international visitors`;
+  },
   rateLines() {
     const open = this.rooms.filter((r) => r.available !== false);
     const local = open
@@ -43,7 +49,19 @@ const H = {
       "**Kenyan residents** (per night):",
       ...local,
       ...(intl.length ? ["", "**International visitors** (per night, US dollars):", ...intl] : []),
+      "",
+      `Each rate covers one guest; every extra person in the room is charged ${this.extraGuestLine()}. ${this.policy("Prices & taxes")}`,
     ].join("\n");
+  },
+  // The terms are the hotel's own wording (src/lib/hotelPolicies.js) — the very
+  // same strings the Rates & Policies section prints, so the chat can never
+  // promise something the published tariff says otherwise.
+  policy(title) {
+    const p = HOTEL_POLICIES.find((x) => x.title === title);
+    return p ? policyText(p, this.settings) : "";
+  },
+  policyLines() {
+    return HOTEL_POLICIES.map((p) => `• **${p.title}** — ${policyText(p, this.settings)}`).join("\n");
   },
 };
 const syncHotel = ({ settings, rooms }) => { H.settings = settings; H.rooms = rooms; };
@@ -205,7 +223,7 @@ const FAQ = [
       "early arrival",
     ],
     get answer() {
-      return `Check-in is from **${H.settings.checkInTime}**. Early arrivals are welcome to relax in our lobby while your room is prepared. Our front desk hours are **${H.settings.frontDeskHours}**, so just let us know you're on the way if you will arrive late.`;
+      return `${H.policy("Check-in & check-out")} Early arrivals are welcome to relax in our lobby while your room is prepared. ${H.policy("Holding a reservation")} Our front desk is staffed **${H.settings.frontDeskHours}**, so just let us know you're on the way if you will arrive late.`;
     },
   },
   {
@@ -220,7 +238,7 @@ const FAQ = [
       "check out time",
     ],
     get answer() {
-      return `Check-out is at **${H.settings.checkOutTime}**. Late check-out can be arranged upon request — please let reception know the evening before. A small fee may apply depending on how late.`;
+      return `Check-out is by **${H.settings.checkOutTime}**. Late check-out can be arranged with reception the evening before, subject to availability — ${H.policy("Day use")}`;
     },
   },
 
@@ -303,7 +321,7 @@ const FAQ = [
       "charge",
       "price list",
     ],
-    get answer() { return `Our current room rates:\n\n${H.rateLines()}\n\nRates may vary with season or promotions. For a corporate/group quote or the best available rate, reach us on:\n\n📞 ${H.phones[0]}\n💬 WhatsApp us for a quick quote`; },
+    get answer() { return `Our current room rates:\n\n${H.rateLines()}\n\nThe full tariff — both guest types, every meal plan, and the booking terms exactly as the hotel states them — is in the **Rates & Policies** section of this page. For a corporate/group quote or the best available rate, reach us on:\n\n📞 ${H.phones[0]}\n💬 WhatsApp us for a quick quote`; },
   },
   {
     keywords: [
@@ -322,7 +340,7 @@ const FAQ = [
       "make a booking",
       "book a room",
     ],
-    get answer() { return `To book or check availability, use the **Enquiry form** on this page, or contact us directly:\n\n📞 ${H.phones[0]}\n✉️ ${H.email}\n\nOur team responds promptly.`; },
+    get answer() { return `Tap **Book Now** at the top of this page to reserve online — you choose the room, the dates and the meal plan, and the total is shown before you confirm. You can also reach us directly:\n\n📞 ${H.phones[0]}\n✉️ ${H.email}\n\nOur team responds promptly.`; },
   },
   {
     keywords: [
@@ -332,9 +350,35 @@ const FAQ = [
       "pre-payment",
       "booking deposit",
     ],
-    answer:
-      "Some bookings may require a deposit to secure your reservation. Our reservations team will confirm the amount and payment instructions when you book.",
+    get answer() {
+      return `No deposit is normally needed to reserve a room — ${H.policy("Payment on arrival")} For a group, an event, or a corporate account, reservations may ask for a deposit to guarantee the rooms; they will confirm any such arrangement with you in writing before anything is charged.`;
+    },
   },
+  {
+    // The whole tariff sheet in one answer, built from the same source the
+    // Rates & Policies section renders (src/lib/hotelPolicies.js), so the two
+    // can never drift apart.
+    keywords: [
+      "booking terms",
+      "booking policy",
+      "terms and conditions",
+      "terms",
+      "policies",
+      "policy",
+      "house rules",
+      "right of admission",
+    ],
+    get answer() {
+      return `These are the hotel's published booking terms:\n\n${H.policyLines()}\n\nThe same terms appear, together with every rate we charge, in the **Rates & Policies** section of this page. If anything is unclear, ask us:\n\n📞 ${H.phones[0]}\n✉️ ${H.email}`;
+    },
+  },
+  {
+    keywords: ["day use", "day-use", "day room", "dayuse", "half day"],
+    get answer() {
+      return `${H.policy("Day use")} A day room depends on what is free that day, so please speak to reception before settling in.`;
+    },
+  },
+
   {
     keywords: [
       "cancellation",
@@ -345,9 +389,13 @@ const FAQ = [
       "cancel reservation",
       "cancel my booking",
       "cancellation policy",
+      "no show",
+      "no-show",
+      "did not show up",
     ],
-    answer:
-      "Cancellation terms vary by booking type and season. Please contact our reservations team directly for specific cancellation and refund information.",
+    get answer() {
+      return `${H.policy("Cancellations")} ${H.policy("No-shows")} Outside those 48 hours, just let us know so we can release the room.\n\nThese are the hotel's published booking terms — the full list is in the **Rates & Policies** section of this page. To cancel or move a booking, contact reservations:\n\n📞 ${H.phones[0]}\n✉️ ${H.email}`;
+    },
   },
   {
     keywords: ["refund", "money back", "get my money back"],
@@ -380,8 +428,9 @@ const FAQ = [
       "accepted payments",
       "how can i pay",
     ],
-    answer:
-      "We accept the following payment methods:\n\n• 💵 Cash (KES & USD)\n• 📱 M-Pesa\n• 💳 Visa & Mastercard\n\nFor corporate accounts, bank transfers are also available. Ask reception for details.",
+    get answer() {
+      return `We accept the following payment methods:\n\n• 💵 Cash (KES & USD)\n• 📱 M-Pesa\n• 💳 Visa & Mastercard\n\n${H.policy("Payment on arrival")} Kenyan residents are quoted in shillings and international visitors in US dollars, and the hotel confirms your residency at check-in. For corporate accounts, bank transfers are also available — ask reception for details.`;
+    },
   },
   {
     keywords: [
@@ -895,7 +944,7 @@ const FAQ = [
       "bring kids",
     ],
     answer:
-      "Hotel Itoya warmly welcomes families! We can arrange extra beds, baby cots, and family-friendly room setups. Please inform us of your family's needs when booking.",
+      "Hotel Itoya warmly welcomes families! We can arrange extra beds, baby cots, and family-friendly room setups. Please tell us what your family needs when you book so we can prepare in advance.",
   },
   {
     keywords: [
@@ -907,8 +956,7 @@ const FAQ = [
       "crib",
       "baby bed",
     ],
-    answer:
-      "Extra beds and baby cots are available on request, subject to room size and availability. Please mention this when booking so we can prepare in advance.",
+    get answer() { return `Extra beds and baby cots are available on request, subject to room size and availability. An extra bed counts as an extra guest: ${H.extraGuestLine()}. Please mention it when booking so we can prepare in advance.`; },
   },
   {
     keywords: [

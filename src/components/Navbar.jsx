@@ -5,6 +5,7 @@ const navLinks = [
   { label: 'Home',       href: '#home' },
   { label: 'About',      href: '#about' },
   { label: 'Rooms',      href: '#rooms' },
+  { label: 'Rates',      href: '#rates' },
   { label: 'Dining',     href: '#dining' },
   { label: 'Conference', href: '#conference' },
   { label: 'Events',     href: '#events' },

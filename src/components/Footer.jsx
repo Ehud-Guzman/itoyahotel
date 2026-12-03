@@ -11,6 +11,7 @@ const footerLinks = {
   Hotel: [
     { label: 'About Us',      href: '#about' },
     { label: 'Rooms & Suites', href: '#rooms' },
+    { label: 'Rates & Policies', href: '#rates' },
     { label: 'Dining',        href: '#dining' },
     { label: 'Gallery',       href: '#gallery' },
     { label: 'Location',      href: '#location' },

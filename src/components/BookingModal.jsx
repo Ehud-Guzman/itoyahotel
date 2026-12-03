@@ -13,6 +13,17 @@ import { downloadReceipt } from '../lib/bookingReceipt'
 
 const STEPS = ['Room & Dates', 'Your Details', 'Upload ID', 'Review', 'Payment', 'Confirmed']
 
+// One line under each step's title, so a guest always knows what the step is for
+// before they start filling it in.
+const STEP_HINTS = [
+  'Choose your room, your dates and the meal plan you would like.',
+  'So the hotel can reach you before arrival and during your stay.',
+  'Attach a clear photo or PDF of your document.',
+  'Check everything here — you can still go back and change it.',
+  'Confirm and we will hold the room for you.',
+  'Your booking reference is below — keep it for any enquiries.',
+]
+
 const API = import.meta.env.VITE_API_URL || 'http://localhost:4000'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -244,6 +255,15 @@ export default function BookingModal({ isOpen, onClose, preselected = {} }) {
   const next = () => { if (validate()) setStep(s => s + 1) }
   const back = () => { setErrors({}); setPayState('idle'); setStep(s => s - 1) }
 
+  // A payment request in flight must not be interrupted by a close or a jump.
+  const midPayment = payState === 'connecting' || payState === 'waiting'
+  // Steps already completed can be revisited straight from the rail (never
+  // forward — that would skip the checks each step performs).
+  const jumpTo = (i) => {
+    if (i >= step || step >= 5 || midPayment) return
+    setErrors({}); setPayState('idle'); setStep(i)
+  }
+
   const handleFile = (field, prev, file) => {
     if (!file) return
     if (file.size > 6 * 1024 * 1024) { setErr(field, 'File must be under 6 MB'); return }
@@ -457,62 +477,120 @@ export default function BookingModal({ isOpen, onClose, preselected = {} }) {
         aria-modal="true"
         aria-labelledby="booking-modal-title"
         tabIndex={-1}
-        className="relative w-full sm:max-w-[520px] bg-white flex flex-col max-h-[96vh] sm:max-h-[90vh] shadow-2xl outline-none"
+        className="relative w-full sm:max-w-[960px] bg-white flex flex-col sm:flex-row max-h-[96vh] sm:max-h-[92vh] shadow-2xl outline-none overflow-hidden"
       >
 
-        {/* ── Top bar ─────────────────────────────────────────────── */}
-        <div className="flex items-start justify-between px-8 pt-8 pb-6">
-          <div>
+        {/* ── Rail: brand, the six steps, and the running total ───── */}
+        <aside className="hidden sm:flex sm:w-[238px] lg:w-[268px] shrink-0 flex-col bg-mist/70 border-r border-stone/25">
+          <div className="px-6 pt-8 pb-6">
             <span className="text-[9px] tracking-[0.4em] uppercase text-primary font-medium">
               Hotel Itoya · Busia
             </span>
-            <h2 id="booking-modal-title" className="font-serif text-[1.35rem] text-ink mt-1 leading-snug">
+            <h2 id="booking-modal-title" className="font-serif text-[1.3rem] text-ink mt-1.5 leading-snug">
               Reserve Your Stay
             </h2>
           </div>
-          {step < 5 && (
-            <button
-              onClick={() => {
-                const midPayment = payState === 'connecting' || payState === 'waiting'
-                if (midPayment && !window.confirm(
-                  'A payment request is in progress. Closing now will not cancel it, and you may lose your booking reference on screen. Close anyway?'
-                )) return
-                onClose()
-              }}
-              className="mt-0.5 text-ink/65 hover:text-ink transition-colors p-1"
-            >
-              <FiX size={18} />
-            </button>
-          )}
-        </div>
 
-        {/* ── Step indicator ──────────────────────────────────────── */}
-        {step < 5 && (
-          <div className="px-8 pb-5">
-            {/* Dots */}
-            <div className="flex items-center gap-2 mb-3">
-              {STEPS.slice(0, 5).map((label, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <div className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
-                    i < step  ? 'bg-gold' :
-                    i === step ? 'bg-ink w-2.5 h-2.5' :
-                                 'bg-stone/40'
-                  }`} />
-                  {i < 4 && <div className={`flex-1 h-px w-6 ${i < step ? 'bg-gold/60' : 'bg-stone/25'}`} />}
-                </div>
-              ))}
+          <nav aria-label="Booking steps" className="px-3">
+            <ol className="space-y-1">
+              {STEPS.map((label, i) => {
+                const done      = i < step
+                const active    = i === step
+                const reachable = i < step && step < 5 && !midPayment
+                return (
+                  <li key={label}>
+                    <button
+                      type="button"
+                      onClick={() => jumpTo(i)}
+                      disabled={i > step}
+                      aria-current={active ? 'step' : undefined}
+                      className={`w-full flex items-center gap-3 pl-2 pr-3 py-2 rounded-full text-left transition-colors ${
+                        active    ? 'bg-white ring-1 ring-gold/30 shadow-[0_1px_3px_rgba(26,26,26,0.06)]' :
+                        reachable ? 'hover:bg-white/70 cursor-pointer' :
+                                    'cursor-default'
+                      }`}
+                    >
+                      <span className={`w-8 h-8 rounded-full border flex items-center justify-center text-[11px] font-medium shrink-0 transition-colors ${
+                        active ? 'bg-ink border-ink text-white' :
+                        done   ? 'bg-white border-gold/70 text-primary' :
+                                 'border-stone/45 text-ink/45'
+                      }`}>
+                        {done ? <FiCheck size={13} /> : i + 1}
+                      </span>
+                      <span className={`text-[12px] leading-tight ${
+                        active ? 'text-ink font-medium' :
+                        done   ? 'text-ink/70' :
+                                 'text-ink/45'
+                      }`}>
+                        {label}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+          </nav>
+
+          {/* Same figures the review step shows, so the total is never a surprise */}
+          {step < 5 && room && total > 0 && (
+            <div className="mt-auto px-6 py-6">
+              <div className="h-px bg-stone/40 mb-4" />
+              <p className="text-[9px] tracking-[0.3em] uppercase text-ink/55">Your stay</p>
+              <p className="text-[12px] text-ink/80 leading-snug mt-1.5">{room.label}</p>
+              <p className="text-[11px] text-ink/55 mt-0.5 leading-relaxed">
+                {planLabel(data.plan)} · {nights} night{nights !== 1 ? 's' : ''} · {data.guests} guest{data.guests !== 1 ? 's' : ''}
+              </p>
+              <p className="font-serif text-lg text-ink mt-2.5">{money(total, currency)}</p>
             </div>
-            <p className="text-[11.5px] tracking-[0.16em] uppercase text-ink/85 font-medium">
-              {step + 1} / 5 — {STEPS[step]}
-            </p>
-          </div>
-        )}
+          )}
+        </aside>
 
-        {/* Divider */}
-        <div className="h-px bg-stone/20 mx-8" />
+        {/* ── Content column ──────────────────────────────────────── */}
+        <div className="flex-1 flex flex-col min-w-0">
+
+          {/* Header: step name, what it is for, and the way out.
+              On the final step the confirmation panel carries its own heading. */}
+          {step < 5 && (
+            <>
+              <div className="flex items-start justify-between gap-4 px-6 sm:px-9 pt-6 sm:pt-8 pb-4 sm:pb-5">
+                <div className="min-w-0">
+                  <p className="sm:hidden text-[9px] tracking-[0.34em] uppercase text-primary font-medium">
+                    Step {step + 1} of 5
+                  </p>
+                  <h3 className="font-serif text-lg sm:text-[1.3rem] text-ink leading-snug mt-1">
+                    {STEPS[step]}
+                  </h3>
+                  <p className="font-sans text-[11.5px] text-ink/60 leading-relaxed mt-1.5 max-w-[26rem]">
+                    {STEP_HINTS[step]}
+                  </p>
+                  <div className="sm:hidden mt-3.5 flex items-center gap-1.5" aria-hidden="true">
+                    {STEPS.slice(0, 5).map((s, i) => (
+                      <span key={s} className={`h-[3px] flex-1 rounded-full ${
+                        i < step ? 'bg-gold' : i === step ? 'bg-ink' : 'bg-stone/30'
+                      }`} />
+                    ))}
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    if (midPayment && !window.confirm(
+                      'A payment request is in progress. Closing now will not cancel it, and you may lose your booking reference on screen. Close anyway?'
+                    )) return
+                    onClose()
+                  }}
+                  aria-label="Close booking form"
+                  className="mt-0.5 text-ink/65 hover:text-ink transition-colors p-1 shrink-0"
+                >
+                  <FiX size={18} />
+                </button>
+              </div>
+
+              <div className="h-px bg-stone/20 mx-6 sm:mx-9" />
+            </>
+          )}
 
         {/* ── Body ────────────────────────────────────────────────── */}
-        <div className="flex-1 overflow-y-auto px-8 py-7">
+        <div className="flex-1 overflow-y-auto px-6 sm:px-9 py-6 sm:py-7">
           {step === 0 && <StepRoom     rooms={ROOMS} currency={currency} baseRate={baseRate} feePerNight={feePerNight} extra={extra} guestHint={guestHint} data={data} set={set} errors={errors} clearErr={clearErr} today={today} minCheckout={minCheckout} room={room} nights={nights} total={total} />}
           {step === 1 && <StepDetails  data={data} set={set} errors={errors} clearErr={clearErr} international={international} />}
           {step === 2 && <StepId       data={data} handleFile={handleFile} errors={errors} international={international} />}
@@ -524,8 +602,8 @@ export default function BookingModal({ isOpen, onClose, preselected = {} }) {
         {/* ── Footer ──────────────────────────────────────────────── */}
         {step < 5 && payState !== 'waiting' && (
           <>
-            <div className="h-px bg-stone/20 mx-8" />
-            <div className="px-8 py-5 flex items-center justify-between">
+            <div className="h-px bg-stone/20 mx-6 sm:mx-9" />
+            <div className="px-6 sm:px-9 py-5 flex items-center justify-between">
               {step > 0 && !(step === 4 && (payState === 'connecting' || payState === 'waiting')) ? (
                 <button
                   onClick={back}
@@ -575,6 +653,7 @@ export default function BookingModal({ isOpen, onClose, preselected = {} }) {
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   )
@@ -624,7 +703,7 @@ function StepRoom({ rooms, currency, baseRate, feePerNight, extra, guestHint, da
       {/* Room picker */}
       <div>
         <Label>Select Room</Label>
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 grid sm:grid-cols-2 gap-2">
           {rooms.map(r => {
             const selected = data.room === r.id
             const unavailable = r.available === false
@@ -643,7 +722,7 @@ function StepRoom({ rooms, currency, baseRate, feePerNight, extra, guestHint, da
                   const offeredPlans = availablePlans(r, data.residency)
                   if (!offeredPlans.some((p) => p.id === data.plan)) set('plan', offeredPlans[0]?.id ?? 'bb')
                 }}
-                className={`w-full flex justify-between items-center px-5 py-4 border text-left transition-all duration-200 ${
+                className={`w-full h-full flex flex-col justify-between gap-2.5 px-5 py-4 border text-left transition-all duration-200 ${
                   (unavailable || !offered)
                     ? 'border-stone/25 bg-mist/60 cursor-not-allowed opacity-70'
                     : selected
@@ -662,11 +741,11 @@ function StepRoom({ rooms, currency, baseRate, feePerNight, extra, guestHint, da
                   )}
                 </div>
                 {(unavailable || !offered) ? (
-                  <p className="text-[10.5px] tracking-[0.12em] uppercase text-ink/70 shrink-0 ml-4 text-right">
+                  <p className="text-[10.5px] tracking-[0.12em] uppercase text-ink/70">
                     {unavailable ? 'Unavailable' : 'Please enquire'}
                   </p>
                 ) : (
-                  <p className={`text-sm font-medium shrink-0 ml-4 ${selected ? 'text-white' : 'text-primary'}`}>
+                  <p className={`text-sm font-medium ${selected ? 'text-white' : 'text-primary'}`}>
                     {rate != null ? money(rate, currency) : `from ${money(lowest, currency)}`}<span className={`text-[10px] ml-0.5 ${selected ? 'text-white/90' : 'text-ink/80'}`}>/night</span>
                   </p>
                 )}
@@ -681,17 +760,17 @@ function StepRoom({ rooms, currency, baseRate, feePerNight, extra, guestHint, da
       {room && plans.length > 0 && (
         <div>
           <Label>Meal plan</Label>
-          <div className="mt-3 space-y-2" role="radiogroup" aria-label="Meal plan">
+          <div className="mt-3 grid sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Meal plan">
             {plans.map((pl) => {
               const on = data.plan === pl.id
               return (
                 <button
                   key={pl.id} type="button" role="radio" aria-checked={on}
                   onClick={() => { set('plan', pl.id); clearErr('plan') }}
-                  className={`w-full flex justify-between items-center px-5 py-3.5 border text-left transition-all duration-200 ${on ? 'border-ink bg-ink text-white' : 'border-stone/35 hover:border-ink/40 bg-white'}`}
+                  className={`w-full h-full flex flex-col items-start gap-1.5 px-4 py-3.5 border text-left transition-all duration-200 ${on ? 'border-ink bg-ink text-white' : 'border-stone/35 hover:border-ink/40 bg-white'}`}
                 >
                   <span className="text-sm font-medium">{pl.label}</span>
-                  <span className={`text-sm font-medium ${on ? 'text-white' : 'text-primary'}`}>
+                  <span className={`text-[13px] font-medium ${on ? 'text-white' : 'text-primary'}`}>
                     {money(rateFor(room, data.residency, pl.id), currency)}<span className={`text-[10px] ml-0.5 ${on ? 'text-white/90' : 'text-ink/80'}`}>/night</span>
                   </span>
                 </button>
@@ -767,31 +846,37 @@ function StepDetails({ data, set, errors, clearErr, international }) {
         The hotel will use these details to confirm and coordinate your reservation.
       </p>
 
-      <Field label="Full Name" error={errors.name}>
-        <input type="text" maxLength={100} value={data.name} placeholder="As on your ID"
-          onChange={e => { set('name', e.target.value); clearErr('name') }}
-          className={inp(errors.name)} />
-      </Field>
+      <div className="grid sm:grid-cols-2 gap-x-5 gap-y-5">
+        <Field label="Full Name" error={errors.name}>
+          <input type="text" maxLength={100} value={data.name} placeholder="As on your ID"
+            onChange={e => { set('name', e.target.value); clearErr('name') }}
+            className={inp(errors.name)} />
+        </Field>
 
-      <Field label="Phone Number" error={errors.phone}>
-        <input type="tel" maxLength={20} value={data.phone} placeholder={international ? '+44 7700 900123 (with country code)' : '+254 7XX XXX XXX'}
-          onChange={e => { set('phone', e.target.value); clearErr('phone') }}
-          className={inp(errors.phone)} />
-      </Field>
+        <Field label="Phone Number" error={errors.phone}>
+          <input type="tel" maxLength={20} value={data.phone} placeholder={international ? '+44 7700 900123 (with country code)' : '+254 7XX XXX XXX'}
+            onChange={e => { set('phone', e.target.value); clearErr('phone') }}
+            className={inp(errors.phone)} />
+        </Field>
 
-      <Field label="Email Address" error={errors.email}>
-        <input type="email" maxLength={254} value={data.email} placeholder="you@example.com"
-          onChange={e => { set('email', e.target.value); clearErr('email') }}
-          className={inp(errors.email)} />
-      </Field>
+        <div className="sm:col-span-2">
+          <Field label="Email Address" error={errors.email}>
+            <input type="email" maxLength={254} value={data.email} placeholder="you@example.com"
+              onChange={e => { set('email', e.target.value); clearErr('email') }}
+              className={inp(errors.email)} />
+          </Field>
+        </div>
 
-      <Field label="Special Requests">
-        <textarea rows={3} maxLength={1000} value={data.requests}
-          placeholder="Early check-in, dietary needs, room preferences…"
-          onChange={e => set('requests', e.target.value)}
-          className={`${inp(false)} resize-none`} />
-        <p className="text-[10.5px] text-ink/65 mt-1.5">Optional</p>
-      </Field>
+        <div className="sm:col-span-2">
+          <Field label="Special Requests">
+            <textarea rows={3} maxLength={1000} value={data.requests}
+              placeholder="Early check-in, dietary needs, room preferences…"
+              onChange={e => set('requests', e.target.value)}
+              className={`${inp(false)} resize-none`} />
+            <p className="text-[10.5px] text-ink/65 mt-1.5">Optional</p>
+          </Field>
+        </div>
+      </div>
     </div>
   )
 }

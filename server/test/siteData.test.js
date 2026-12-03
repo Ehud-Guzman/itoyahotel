@@ -15,7 +15,7 @@ test('rooms: valid edits are applied per room type', () => {
   ])
   assert.deepEqual(rooms.standard, {
     tag: 'Garden', label: 'Garden Room', price: 4200, maxGuests: 1, note: 'Breakfast included', available: true,
-    rates: { local: { bb: 4200, hb: 4500, fb: 5500 }, intl: DEFAULT_ROOMS.standard.rates.intl },   // dollar rates untouched
+    rates: { local: { bb: 4200, hb: 5500, fb: 7000 }, intl: DEFAULT_ROOMS.standard.rates.intl },   // unused boxes keep the built-in rates, dollar rates untouched
   })
   assert.equal(rooms.executive.price, 12000)                   // rounded
   assert.equal(rooms.executive.rates.local.bb, 12000)

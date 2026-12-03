@@ -156,28 +156,28 @@ test('the dollar rates are exactly the ones the hotel quoted', () => {
   const intl = (id) => DEFAULT_ROOMS.find((r) => r.id === id).rates.intl
   assert.deepEqual(intl('standard'), { bb: 62, hb: 80, fb: 97 })
   assert.deepEqual(intl('deluxe'), { bb: 106, hb: 124, fb: 142 })
+  assert.deepEqual(intl('super-deluxe'), { bb: 124, hb: 142, fb: 159 })
   assert.deepEqual(intl('executive'), { bb: 162, hb: 179, fb: 197 })
-  assert.deepEqual(intl('super-deluxe'), { bb: null, hb: null, fb: null })   // not quoted yet
 })
 
 test('rateFor / availablePlans / lowestRate by guest type', () => {
   const standard = DEFAULT_ROOMS[0]
   assert.equal(rateFor(standard, 'local', 'bb'), 3500)
-  assert.equal(rateFor(standard, 'local', 'hb'), 4500)
+  assert.equal(rateFor(standard, 'local', 'hb'), 5500)
   assert.equal(rateFor(standard, 'international', 'hb'), 80)
   assert.deepEqual(availablePlans(standard, 'local').map((p) => p.id), ['bb', 'hb', 'fb'])
   assert.deepEqual(availablePlans(standard, 'international').map((p) => p.id), ['bb', 'hb', 'fb'])
   assert.equal(lowestRate(standard, 'international'), 62)
   const superDeluxe = DEFAULT_ROOMS.find((r) => r.id === 'super-deluxe')
-  assert.equal(lowestRate(superDeluxe, 'international'), null)               // cannot be booked online at dollar rates
+  assert.equal(lowestRate(superDeluxe, 'international'), 124)
   assert.equal(lowestRate(superDeluxe, 'local'), 7000)
-  assert.deepEqual(availablePlans(superDeluxe, 'local').map((p) => p.id), ['bb'])         // Super Deluxe: Bed & Breakfast only so far
+  assert.deepEqual(availablePlans(superDeluxe, 'local').map((p) => p.id), ['bb', 'hb', 'fb'])
   assert.equal(rateFor(null, 'local', 'bb'), null)
 })
 
 test('rates: edits, cents, 0 = stop offering, junk keeps the built-in value', () => {
   const r = mergeRooms([{ roomType: 'standard', halfBoardPrice: 4800, intlHalfBoard: 82.5, intlFullBoard: 0, intlBedAndBreakfast: 'sixty' }])[0]
-  assert.equal(rateFor(r, 'local', 'hb'), 4800)                              // overrides the built-in KES 4,500
+  assert.equal(rateFor(r, 'local', 'hb'), 4800)                              // overrides the built-in KES 5,500
   assert.equal(rateFor(r, 'international', 'hb'), 82.5)                      // dollars to the cent
   assert.equal(rateFor(r, 'international', 'fb'), null)                      // 0 stops offering it
   assert.equal(rateFor(r, 'international', 'bb'), 62)                        // junk falls back to the built-in rate
@@ -196,7 +196,7 @@ test('currency and plan helpers', () => {
   assert.equal(formatMoney(10000), 'KES 10,000')
 })
 
-test('a second guest adds 1,000 a night in every room, and 8 dollars for international visitors', () => {
+test('a second guest adds 1,000 a night in every room, and 16 dollars for international visitors', () => {
   // The hotel rule, verbatim: Standard Room is 3,500 a night, a second guest makes
   // it 4,500, so two nights cost 9,000.
   const standard = DEFAULT_ROOMS[0]
@@ -215,7 +215,7 @@ test('a second guest adds 1,000 a night in every room, and 8 dollars for interna
     }
     for (const { id: plan } of availablePlans(r, 'international')) {
       const base = rateFor(r, 'international', plan)
-      assert.equal(nightlyFor(r, 'international', plan, 2), base + 8, `${r.id} ${plan}: two guests in dollars`)
+      assert.equal(nightlyFor(r, 'international', plan, 2), base + 16, `${r.id} ${plan}: two guests in dollars`)
     }
   }
 
@@ -234,17 +234,19 @@ test('a second guest adds 1,000 a night in every room, and 8 dollars for interna
     assert.equal(extraGuests(bad), 0, String(bad))
     assert.equal(nightlyFor(standard, 'local', 'bb', bad), 3500, String(bad))
   }
-  assert.equal(nightlyFor(DEFAULT_ROOMS.find((r) => r.id === 'super-deluxe'), 'local', 'hb', 2), null)
-  assert.equal(totalFor(DEFAULT_ROOMS.find((r) => r.id === 'super-deluxe'), 'local', 'hb', 2, 2), 0)
+  // A plan the hotel stops offering stays unoffered, however many guests ask.
+  const bbOnly = mergeRooms([{ roomType: 'super-deluxe', intlHalfBoard: 0 }]).find((r) => r.id === 'super-deluxe')
+  assert.equal(nightlyFor(bbOnly, 'international', 'hb', 2), null)
+  assert.equal(totalFor(bbOnly, 'international', 'hb', 2, 2), 0)
   assert.equal(totalFor(standard, 'local', 'bb', 0, 2), 0)
 })
 
 test('the Kenyan resident rates are exactly the ones the hotel quoted', () => {
   const local = (id) => DEFAULT_ROOMS.find((r) => r.id === id).rates.local
-  assert.deepEqual(local('standard'), { bb: 3500, hb: 4500, fb: 5500 })
-  assert.deepEqual(local('deluxe'), { bb: 6000, hb: 7000, fb: 8000 })
-  assert.deepEqual(local('executive'), { bb: 10000, hb: 11000, fb: 12000 })
-  assert.deepEqual(local('super-deluxe'), { bb: 7000, hb: null, fb: null })               // only Bed & Breakfast quoted
+  assert.deepEqual(local('standard'), { bb: 3500, hb: 5500, fb: 7000 })
+  assert.deepEqual(local('deluxe'), { bb: 6000, hb: 7500, fb: 9000 })
+  assert.deepEqual(local('super-deluxe'), { bb: 7000, hb: 8500, fb: 10000 })
+  assert.deepEqual(local('executive'), { bb: 10000, hb: 11500, fb: 13000 })
 })
 
 test('the quick-search bar offers one room, for one or two guests, and knows the count', () => {
