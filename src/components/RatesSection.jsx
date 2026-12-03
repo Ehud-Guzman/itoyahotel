@@ -45,7 +45,36 @@ export default function RatesSection({ onBookNow }) {
           </p>
         </div>
 
+        {/* Booking terms come first: they are what a guest is bound by, so they
+            sit above the prices rather than three screens below them. */}
+        <div className="mb-16">
+          <div className="flex items-center gap-5 mb-8">
+            <h3 className="font-sans text-[10px] uppercase tracking-[0.3em] text-primary whitespace-nowrap">Booking terms</h3>
+            <div className="flex-1 h-px bg-stone" />
+          </div>
+
+          <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-7">
+            {HOTEL_POLICIES.map((policy, i) => (
+              <li key={policy.title} className="flex gap-4">
+                <span className="font-serif text-sm text-gold-dark/80 pt-0.5 w-5 shrink-0 tabular-nums">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <div>
+                  <p className="font-sans text-[13px] font-medium text-ink mb-1">{policy.title}</p>
+                  <p className="font-sans font-light text-[12.5px] text-ink/70 leading-relaxed">
+                    {policyText(policy, settings)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
         {/* The two rate tables */}
+        <div className="flex items-center gap-5 mb-8">
+          <h3 className="font-sans text-[10px] uppercase tracking-[0.3em] text-primary whitespace-nowrap">The tariff</h3>
+          <div className="flex-1 h-px bg-stone" />
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
           {GUEST_TYPES.map(({ residency, heading, currency, blurb }) => (
             <div key={residency}>
@@ -125,30 +154,6 @@ export default function RatesSection({ onBookNow }) {
             <p className="font-sans text-[9px] uppercase tracking-[0.25em] text-primary mb-2">Included</p>
             <p className="font-sans font-light text-sm text-ink/80 leading-relaxed">All taxes and applicable tariffs</p>
           </div>
-        </div>
-
-        {/* Booking terms */}
-        <div className="mt-16">
-          <div className="flex items-center gap-5 mb-8">
-            <h3 className="font-sans text-[10px] uppercase tracking-[0.3em] text-primary whitespace-nowrap">Booking terms</h3>
-            <div className="flex-1 h-px bg-stone" />
-          </div>
-
-          <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-7">
-            {HOTEL_POLICIES.map((policy, i) => (
-              <li key={policy.title} className="flex gap-4">
-                <span className="font-serif text-sm text-gold-dark/80 pt-0.5 w-5 shrink-0 tabular-nums">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <div>
-                  <p className="font-sans text-[13px] font-medium text-ink mb-1">{policy.title}</p>
-                  <p className="font-sans font-light text-[12.5px] text-ink/70 leading-relaxed">
-                    {policyText(policy, settings)}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
         </div>
 
         {/* CTA */}

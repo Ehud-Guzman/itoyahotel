@@ -28,17 +28,28 @@ export default function Navbar({ onBookNow }) {
   useEffect(() => {
     const ids = navLinks.map(l => l.href.slice(1))
     const onScroll = () => {
-      const offset = window.scrollY + 100
+      // Whichever section has crossed a line a third of the way down the
+      // viewport is "current". Measured in viewport space so it still works
+      // right after an anchor jump (which parks the section just under the
+      // fixed header) and regardless of nesting/offsetParent.
+      const probe = window.innerHeight * 0.35
       let current = ids[0]
       for (const id of ids) {
         const el = document.getElementById(id)
-        if (el && el.offsetTop <= offset) current = id
+        if (el && el.getBoundingClientRect().top <= probe) current = id
       }
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      if (atBottom) current = ids[ids.length - 1]
       setActiveSection(current)
     }
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('hashchange', onScroll)
     onScroll()
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('hashchange', onScroll)
+    }
   }, [])
 
   return (
@@ -141,6 +152,7 @@ export default function Navbar({ onBookNow }) {
                   <Fragment key={link.label}>
                     <a
                       href={link.href}
+                      aria-current={isActive ? 'true' : undefined}
                       className={`
                         px-2 xl:px-3
                         font-sans text-[9.5px] xl:text-[10px] tracking-[0.18em] xl:tracking-[0.22em] uppercase font-medium
@@ -225,6 +237,7 @@ export default function Navbar({ onBookNow }) {
                 key={link.label}
                 href={link.href}
                 onClick={() => setMenuOpen(false)}
+                aria-current={isActive ? 'true' : undefined}
                 className={`
                   w-full text-center
                   py-4 border-b border-white/10
