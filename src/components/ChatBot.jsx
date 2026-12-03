@@ -375,7 +375,7 @@ const FAQ = [
   {
     keywords: ["day use", "day-use", "day room", "dayuse", "half day"],
     get answer() {
-      return `${H.policy("Day use")} A day room depends on what is free that day, so please speak to reception before settling in.`;
+      return `${H.policy("Day use")}\n\nSo a day room up to 6:00 PM is billed at three-quarters of that room's nightly rate. All eight terms are listed in the **Rates & Policies** section of this page, and reception can confirm the total for your dates:\n\n📞 ${H.phones[0]}\n✉️ ${H.email}`;
     },
   },
 
