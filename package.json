@@ -12,7 +12,8 @@
     "tariff:sync": "node scripts/tariff.mjs --write",
     "test": "node --test tests/*.test.mjs && npm --prefix server test",
     "images": "node scripts/generate-image-variants.mjs",
-    "images:hero": "node scripts/import-hero-images.mjs"
+    "images:hero": "node scripts/import-hero-images.mjs",
+    "icons": "node scripts/generate-favicons.mjs"
   },
   "dependencies": {
     "@sanity/client": "^7.23.0",
