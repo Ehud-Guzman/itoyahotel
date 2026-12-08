@@ -31,6 +31,13 @@ function Field({ label, children }) {
 const inputClass =
   'w-full border border-stone bg-cream font-sans text-sm text-ink px-4 py-3.5 outline-none focus:border-gold transition-colors duration-200 placeholder:text-ink/30'
 
+// Local calendar date as YYYY-MM-DD. toISOString() would give the UTC date,
+// which is still "yesterday" in Kenya (UTC+3) between midnight and 3am.
+function toDateStr(d) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 export default function ContactSection() {
   const { settings } = useHotel()
   const [formData, setFormData] = useState(initialForm)
@@ -38,8 +45,26 @@ export default function ContactSection() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
 
+  // A guest can't enquire about a stay that starts in the past, and check-out
+  // has to be at least the night after check-in — the booking modal guards both.
+  const today = toDateStr(new Date())
+  const minCheckout = formData.checkin
+    ? toDateStr(new Date(new Date(formData.checkin).getTime() + 86_400_000))
+    : today
+
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }))
+  }
+
+  // Moving check-in past the chosen check-out clears it, rather than leaving an
+  // impossible range behind.
+  const handleCheckIn = (e) => {
+    const { value } = e.target
+    setFormData((prev) => ({
+      ...prev,
+      checkin: value,
+      checkout: prev.checkout && prev.checkout <= value ? '' : prev.checkout,
+    }))
   }
 
   const handleSubmit = async (e) => {
@@ -192,7 +217,7 @@ export default function ContactSection() {
                         name="name"
                         required
                         maxLength={100}
-                        placeholder="John Doe"
+                        autoComplete="name"
                         value={formData.name}
                         onChange={handleChange}
                         className={inputClass}
@@ -218,7 +243,7 @@ export default function ContactSection() {
                         type="tel"
                         name="phone"
                         maxLength={20}
-                        placeholder="+254 700 000 000"
+                        placeholder="+254 7XX XXX XXX"
                         value={formData.phone}
                         onChange={handleChange}
                         className={inputClass}
@@ -246,8 +271,9 @@ export default function ContactSection() {
                       <input
                         type="date"
                         name="checkin"
+                        min={today}
                         value={formData.checkin}
-                        onChange={handleChange}
+                        onChange={handleCheckIn}
                         className={inputClass}
                       />
                     </Field>
@@ -255,9 +281,11 @@ export default function ContactSection() {
                       <input
                         type="date"
                         name="checkout"
+                        min={minCheckout}
+                        disabled={!formData.checkin}
                         value={formData.checkout}
                         onChange={handleChange}
-                        className={inputClass}
+                        className={`${inputClass} disabled:opacity-45 disabled:cursor-not-allowed`}
                       />
                     </Field>
                     <Field label="No. of Guests">
@@ -268,7 +296,7 @@ export default function ContactSection() {
                         className={inputClass}
                       >
                         <option value="">Select</option>
-                        {['1', '2', '3', '4', '5', '6–10', '10+'].map((n) => (
+                        {['1', '2', '3', '4', '5', '6–10', '11+'].map((n) => (
                           <option key={n} value={n}>{n}</option>
                         ))}
                       </select>
@@ -280,7 +308,7 @@ export default function ContactSection() {
                       name="message"
                       rows={5}
                       maxLength={3000}
-                      placeholder="Tell us about your stay, requirements, or any special requests..."
+                      placeholder="Tell us about your stay, requirements, or any special requests…"
                       value={formData.message}
                       onChange={handleChange}
                       className={`${inputClass} resize-none`}
