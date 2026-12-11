@@ -69,7 +69,7 @@ You cannot create a fifth room type or a second entry for the same room. The Stu
 | Menu item | What it is |
 |---|---|
 | **Homepage Photos** | The slideshow at the top of the homepage, and the decorative photos in the Events section. Described below. |
-| **Holidays & Greetings** | The holidays the website greets guests for. Described below. |
+| **Holidays & Greetings** | The holidays the website greets guests for, with their posters and photos. Described below. |
 | **Gallery Images** | Photos in the gallery. They appear first, ahead of the built-in ones. |
 | **Dining Menu** | Dishes and their prices. The menu on the website shows exactly what you add here. |
 | **Special Events** | Events and offers shown in the Events section. |
@@ -85,7 +85,10 @@ The website can greet guests for as many holidays in a year as you like — Chri
 - **Greeting** — the line above the big homepage headline, and the chatbot's hello. Keep it short: "Merry Christmas", "Eid Mubarak".
 - **Strip message** — the line in the thin strip at the top of every page, with the booking button beside it. **On phones** takes a shorter version if you write one.
 - **Invitation under the hero** — the warm "stay, dine or celebrate with us" section. Switch it off for a solemn day, or if you would rather keep to the strip.
+- **Pictures & posters** — upload the holiday's **Posters**. The first sits beside the invitation section under the hero; add more (an English and a Swahili version, say) and guests swipe through them. Add any number under **More photos** and they appear in a row beneath. Portrait designs work best, and each picture needs a short **description**, because blind visitors hear it. Guests can tap any poster or photo to open it full size. Leave both empty and the website keeps its usual hotel photo.
 - **Decoration** — pick a look: **Christmas** (garland, baubles and snow), **Celebration** (gold, no artwork) or **Just a greeting** (the strip only).
+
+**If you are in a hurry (for example Jamhuri Day):** **Create new → Holiday**, type the name, set **First day** and **Last day** to the same date, write "Happy Jamhuri Day" as the greeting, pick **Celebration**, upload the poster under **Pictures & posters → Posters**, and press **Publish**. The website shows it within a minute. Because the pictures belong to the invitation section, keep **Show the invitation section** on for them to appear — switching it off hides the posters too.
 
 Two things worth knowing:
 

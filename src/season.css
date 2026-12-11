@@ -434,6 +434,24 @@ html[data-season="christmas"] body::before {
   background-color: rgb(255 255 255 / 0.1);
 }
 
+/* A holiday's posters (FestiveSection.jsx): a printed-poster frame in the
+   theme's gold, so an uploaded design reads as part of the section instead of
+   a photo dropped on top of it. Several posters sit in a swipeable row. */
+.festive-poster {
+  padding: 8px;
+  border: 1px solid rgb(230 200 135 / 0.45);
+  background: rgb(0 0 0 / 0.22);
+}
+
+/* Celebration photos from the holiday, in a row under the invitation. */
+.festive-photo {
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.festive-photo:hover {
+  transform: scale(1.02);
+}
+
 /* ---- Snowfall (flakes are rendered by components/season/Snowfall.jsx) ---- */
 
 .snowfall {
@@ -562,7 +580,8 @@ html[data-season="christmas"] body::before {
   .season-bar::after,
   .season-garland::before,
   .season-baubles i,
-  .festive-tile {
+  .festive-tile,
+  .festive-photo {
     animation: none;
     transition: none;
   }

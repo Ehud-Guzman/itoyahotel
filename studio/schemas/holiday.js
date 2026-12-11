@@ -10,6 +10,7 @@
 //   - the invitation section under the hero (unless switched off below)
 //   - the greeting above the Rooms and Dining headings, and in the footer
 //   - the colour of the browser address bar on a phone
+//   - the posters and photos in the invitation section, if any were uploaded
 //
 // `theme` picks how much decoration comes with it. "Christmas" is the full
 // artwork (garland, baubles and snow); "Celebration" is gold without artwork;
@@ -34,6 +35,29 @@ const THEMES = [
   { title: 'Just a greeting - the strip only',      value: 'simple' },
 ]
 
+// One image with its description, used by both picture lists below. The
+// description is required: it is what blind visitors hear instead of the image.
+const picture = (name, title, label) => ({
+  type: 'object',
+  name,
+  title,
+  fields: [
+    {
+      name: 'image', title: 'Picture', type: 'image', options: { hotspot: true },
+      validation: (Rule) => Rule.required().error('Please upload a picture.'),
+    },
+    {
+      name: 'alt', title: 'Description for screen readers', type: 'string',
+      description: 'What it says or shows, e.g. "Jamhuri Day poster with the Kenyan flag". Blind visitors hear this.',
+      validation: (Rule) => Rule.required().error('Please describe it — blind visitors hear this.'),
+    },
+  ],
+  preview: {
+    select: { title: 'alt', media: 'image' },
+    prepare: ({ title, media }) => ({ title: title || label, media }),
+  },
+})
+
 export const holiday = {
   name:  'holiday',
   title: 'Holiday',
@@ -43,6 +67,9 @@ export const holiday = {
     { name: 'when',   title: 'When',            options: { collapsible: false } },
     { name: 'greet',  title: 'What guests read', options: { collapsible: false } },
     { name: 'invite', title: 'Invitation section under the hero', options: { collapsible: true, collapsed: true } },
+    // Left open on purpose: uploading the poster is the reason most hotels open
+    // this document at all, so it must be visible without hunting for it.
+    { name: 'pictures', title: 'Pictures & posters', options: { collapsible: true, collapsed: false } },
     { name: 'look',   title: 'How it looks',     options: { collapsible: true, collapsed: true } },
   ],
 
@@ -106,12 +133,23 @@ export const holiday = {
       fields: [
         {
           name: 'show', title: 'Show the invitation section', type: 'boolean', initialValue: true,
-          description: 'Switch off for a solemn day, or if the greeting should stay in the strip only.',
+          description: 'Switch off for a solemn day, or if the greeting should stay in the strip only. This also hides the posters and photos below.',
         },
         { name: 'eyebrow', title: 'Small line above the title', type: 'string', description: 'Example: The Festive Season' },
         { name: 'title', title: 'Title', type: 'string', description: 'Example: Celebrate Christmas in Busia' },
         { name: 'body', title: 'Text', type: 'text', rows: 3, description: 'One or two sentences. No prices or promises.' },
       ],
+    },
+
+    {
+      name: 'posters', title: 'Posters', type: 'array', fieldset: 'pictures',
+      description: 'Shown beside the invitation section. One is enough; add more if you have them (an English and a Swahili version, say) and guests swipe through them. Portrait designs work best. Leave empty to keep the built-in hotel photo.',
+      of: [picture('holidayPoster', 'Poster', 'Poster')],
+    },
+    {
+      name: 'photos', title: 'More photos', type: 'array', fieldset: 'pictures',
+      description: 'Optional. Celebration photos shown in a row under the invitation. Each one needs a short description for blind visitors.',
+      of: [picture('holidayPhoto', 'Photo', 'Photo')],
     },
 
     {
@@ -138,14 +176,15 @@ export const holiday = {
   ],
 
   preview: {
-    select: { title: 'title', startDate: 'startDate', endDate: 'endDate', theme: 'theme', enabled: 'enabled' },
-    prepare: ({ title, startDate, endDate, theme, enabled }) => ({
+    select: { title: 'title', startDate: 'startDate', endDate: 'endDate', theme: 'theme', enabled: 'enabled', media: 'posters.0.image' },
+    prepare: ({ title, startDate, endDate, theme, enabled, media }) => ({
       title: title || 'Holiday',
       subtitle: [
         startDate ? `${startDate} → ${endDate || '…'}` : 'No dates yet',
         theme === 'christmas' ? 'Christmas' : theme === 'simple' ? 'Greeting only' : 'Celebration',
         enabled === false ? 'hidden' : '',
       ].filter(Boolean).join(' · '),
+      media,
     }),
   },
 }

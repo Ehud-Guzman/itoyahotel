@@ -66,6 +66,63 @@ test('switching the invitation off keeps the greeting but drops the section', ()
   assert.equal(season.phases[0].copy.hero, 'Eid Mubarak')
 })
 
+test('a holiday can carry several posters and photos for the invitation section', () => {
+  const { copy } = holidayToSeason(doc({
+    posters: [
+      { src: 'https://cdn.sanity.io/images/p/p/english.jpg', alt: 'Jamhuri Day poster in English' },
+      { src: 'https://cdn.sanity.io/images/p/p/swahili.jpg', alt: 'Jamhuri Day poster in Swahili' },
+    ],
+    photos: [
+      { src: 'https://cdn.sanity.io/images/p/p/flag.jpg', alt: 'Flag raising at the hotel' },
+      { src: 'https://cdn.sanity.io/images/p/p/lunch.jpg', alt: 'Jamhuri Day lunch' },
+    ],
+  })).phases[0]
+
+  // The hotel's order is kept: the first poster is the one guests see first.
+  assert.deepEqual(copy.festive.posters, [
+    { src: 'https://cdn.sanity.io/images/p/p/english.jpg', alt: 'Jamhuri Day poster in English' },
+    { src: 'https://cdn.sanity.io/images/p/p/swahili.jpg', alt: 'Jamhuri Day poster in Swahili' },
+  ])
+  assert.deepEqual(copy.festive.photos, [
+    { src: 'https://cdn.sanity.io/images/p/p/flag.jpg', alt: 'Flag raising at the hotel' },
+    { src: 'https://cdn.sanity.io/images/p/p/lunch.jpg', alt: 'Jamhuri Day lunch' },
+  ])
+})
+
+test('empty picture slots read as "none", never as a broken image', () => {
+  // No uploads at all: the section keeps its built-in hotel photo.
+  const plain = holidayToSeason(doc()).phases[0].copy
+  assert.deepEqual(plain.festive.posters, [])
+  assert.deepEqual(plain.festive.photos, [])
+
+  // Empty slots and files that were removed are dropped; a picture with no
+  // description is kept (the component falls back to the section title).
+  const partial = holidayToSeason(doc({
+    posters: [
+      { src: 'https://cdn.sanity.io/images/p/p/first.jpg' },
+      null,
+      { src: '' },
+      { src: 'https://cdn.sanity.io/images/p/p/second.jpg', alt: 'Second poster' },
+    ],
+    photos: [{ src: '', alt: 'No file' }, null, { src: 'https://cdn.sanity.io/images/p/p/ok.jpg' }],
+  })).phases[0].copy
+  assert.deepEqual(partial.festive.posters, [
+    { src: 'https://cdn.sanity.io/images/p/p/first.jpg', alt: '' },
+    { src: 'https://cdn.sanity.io/images/p/p/second.jpg', alt: 'Second poster' },
+  ])
+  assert.deepEqual(partial.festive.photos, [
+    { src: 'https://cdn.sanity.io/images/p/p/ok.jpg', alt: '' },
+  ])
+})
+
+test('the invitation switch hides the posters with the section', () => {
+  const { copy } = holidayToSeason(doc({
+    festive: { show: false },
+    posters: [{ src: 'https://cdn.sanity.io/images/p/p/poster.jpg', alt: 'Poster' }],
+  })).phases[0]
+  assert.equal(copy.festive, null)
+})
+
 test('snow is only offered with the Christmas artwork', () => {
   assert.equal(holidayToSeason(doc({ theme: 'christmas' })).features.snow, true)
   assert.equal(holidayToSeason(doc({ theme: 'christmas', snow: false })).features.snow, false)

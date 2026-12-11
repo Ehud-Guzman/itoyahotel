@@ -5,6 +5,11 @@ import { SEASONS, SEASON_THEMES } from './seasons.js'
 // useSeason() already understand, so a holiday from the CMS and a season
 // written in code are interchangeable.
 //
+// The holiday may also carry posters and a row of photos, uploaded in the
+// Studio; they ride on the invitation section's copy (copy.festive.posters /
+// copy.festive.photos) and are already Sanity CDN URLs by the time they get
+// here, so the component only has to render them.
+//
 // Pure on purpose (no Sanity client, no DOM, no React): the fetch lives in
 // src/lib/holidays.js and this half is unit-tested in tests/holidays.test.mjs.
 //
@@ -17,7 +22,9 @@ export const HOLIDAY_QUERY = `*[_type == "holiday" && coalesce(enabled, true) &&
   | order(startDate asc) {
     _id, title, "slug": slug.current, startDate, endDate,
     theme, snow, icon, greeting, barText, barShort, barCta,
-    festive { show, eyebrow, title, body }
+    festive { show, eyebrow, title, body },
+    "posters": posters[defined(image.asset)]{ "src": image.asset->url, alt },
+    "photos": photos[defined(image.asset)]{ "src": image.asset->url, alt }
   }`
 
 const DEFAULTS = {
@@ -26,6 +33,17 @@ const DEFAULTS = {
 }
 
 const text = (value) => (typeof value === 'string' && value.trim() ? value.trim() : '')
+
+// One Studio image -> { src, alt }, or null when no file was uploaded. A
+// holiday with an empty picture slot must read as "no picture", not as a
+// broken image or a blank frame on the page.
+const picture = (value) => {
+  const src = text(value?.src)
+  return src ? { src, alt: text(value?.alt) } : null
+}
+
+// The posters and photos the hotel uploaded, in the order it arranged them.
+const pictures = (list) => (Array.isArray(list) ? list : []).map(picture).filter(Boolean)
 
 // "2026-12-20" -> "12-20". Anything else is treated as missing.
 const monthDay = (value) => {
@@ -51,12 +69,18 @@ export function holidayToSeason(doc) {
 
   const theme = SEASON_THEMES[doc.theme] ? doc.theme : 'simple'
   const greeting = text(doc.greeting) || title
+  // Pictures live in the invitation section, so switching that section off
+  // hides them with it (the Studio says so on the switch).
+  const posters = pictures(doc.posters)
+  const photos = pictures(doc.photos)
   const festive = doc.festive && doc.festive.show === false
     ? null
     : {
         eyebrow: text(doc.festive?.eyebrow) || title,
         title: text(doc.festive?.title) || greeting,
         body: text(doc.festive?.body),
+        posters,
+        photos,
       }
 
   const copy = {
