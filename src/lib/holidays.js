@@ -8,8 +8,8 @@ import { applyResolvedSeason, cacheSchedule, setSeasonSchedule } from './season'
 // never blocked on it: the boot script has already used last visit's cached
 // copy, and this only has to correct it when the hotel has changed something.
 //
-// Nothing here is required for the built-in seasons — if Sanity is missing or
-// unreachable the site keeps the Christmas it ships with.
+// Nothing here is required for the built-in seasons (src/data/seasons.js) — if
+// Sanity is missing or unreachable the site keeps the ones it ships with.
 
 let started = false
 

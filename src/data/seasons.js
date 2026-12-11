@@ -24,6 +24,24 @@ export const SEASON_THEMES = {
 }
 
 export const SEASONS = [
+  // Jamhuri Day (12 December): fixed in the calendar, so it is written in code
+  // like Christmas. Its posters live in public/images/holidays/ and are named
+  // in SEASON_COPY below; the hotel can replace the whole entry any time by
+  // adding a "Jamhuri Day" holiday in the Studio — that document is listed
+  // first in the schedule, so it wins the day and this one is never reached.
+  //
+  // Listed above Christmas on purpose: both match in mid-December, and
+  // resolveSeason() returns the first match, so the day itself belongs to
+  // Jamhuri and the 13th is Christmas again.
+  {
+    name: 'jamhuri',
+    theme: 'sparkle',
+    label: 'Jamhuri Day',
+    features: { snow: false, themeName: 'Jamhuri Day greeting' },
+    phases: [
+      { id: 'jamhuri', from: '12-11', to: '12-13' },
+    ],
+  },
   {
     name: 'christmas',
     theme: 'christmas',
@@ -45,6 +63,36 @@ export const SEASONS = [
 // The wording is greetings and an invitation to book. It deliberately promises
 // no price, discount or menu: add those here only once the hotel has set them.
 export const SEASON_COPY = {
+  // Jamhuri Day, from the two posters the hotel sent for the day. The wording
+  // mirrors the posters instead of pricing anything: they carry the prices, and
+  // a price typed into this file would outlive them.
+  jamhuri: {
+    jamhuri: {
+      icon: 'party',
+      text: 'Happy Jamhuri Day from Hotel Itoya, Busia. Join us for great food, refreshing drinks and a comfortable stay.',
+      short: 'Happy Jamhuri Day from Hotel Itoya',
+      cta: { label: 'Book your stay' },
+      hero: 'Happy Jamhuri Day',
+      festive: {
+        eyebrow: 'Jamhuri Day · 12 December',
+        title: 'Celebrate Jamhuri Day with us',
+        body: 'Mark Kenya’s national day at Hotel Itoya: great food, refreshing drinks and a comfortable stay, with the whole family welcome.',
+        // Shown beside the invitation, and swiped through on a phone. Local
+        // paths, not Sanity CDN ones, because these are site images; each also
+        // has 640w and 960w variants from `npm run images`.
+        posters: [
+          {
+            src: '/images/holidays/jamhuri-day-celebrations.webp',
+            alt: 'Jamhuri Day poster from Hotel Itoya: the Kenyan flag, with great food, refreshing drinks and a comfortable stay',
+          },
+          {
+            src: '/images/holidays/jamhuri-day-mapema.webp',
+            alt: 'Jamhuri Day poster from Hotel Itoya: grilled fish with accompaniment and a full chicken with accompaniment, and accommodation available too',
+          },
+        ],
+      },
+    },
+  },
   christmas: {
     greeting: {
       // A sparkle rather than a tree: at 14px a tree reads as a warning sign.

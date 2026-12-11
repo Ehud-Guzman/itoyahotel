@@ -158,3 +158,29 @@ test('the built-in seasons are always available, and a holiday may replace one',
   assert.equal(resolveSeason(schedule, new Date('2026-12-10T10:00:00'), null).name, 'christmas')
   assert.equal(schedule[0].phases[0].copy.hero, 'Merry Christmas')
 })
+test('a Jamhuri holiday added in the Studio takes over the built-in greeting', () => {
+  // Why the built-in entry is safe to leave in place: a Studio holiday with the
+  // same name replaces it outright (seasonsFromDocs drops the built-in one), so
+  // there is never a second greeting fighting for 12 December.
+  const { holidays, schedule } = seasonsFromDocs([doc({
+    title: 'Jamhuri Day',
+    slug: 'jamhuri',
+    greeting: 'Happy Jamhuri Day',
+    theme: 'sparkle',
+    startDate: '2026-12-12',
+    endDate: '2026-12-12',
+    posters: [{ src: 'https://cdn.sanity.io/images/p/p/jamhuri.jpg', alt: 'Jamhuri Day poster' }],
+  })])
+
+  assert.equal(holidays.length, 1)
+  assert.equal(schedule.filter((season) => season.name === 'jamhuri').length, 1, 'no duplicate greeting')
+  const season = resolveSeason(schedule, new Date('2026-12-12T10:00:00'), null)
+  assert.equal(season.name, 'jamhuri')
+  assert.equal(season.phase, 'holiday')
+  assert.equal(schedule[0].phases[0].copy.hero, 'Happy Jamhuri Day')
+  // Its own posters win too: the site images are only a stand-in.
+  assert.deepEqual(schedule[0].phases[0].copy.festive.posters, [
+    { src: 'https://cdn.sanity.io/images/p/p/jamhuri.jpg', alt: 'Jamhuri Day poster' },
+  ])
+})
+

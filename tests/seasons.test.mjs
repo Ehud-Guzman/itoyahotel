@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { SEASONS, SEASON_COPY, resolveSeason } from '../src/data/seasons.js'
 
 const at = (iso, preview) => resolveSeason(SEASONS, new Date(iso), preview)
@@ -7,6 +8,38 @@ const at = (iso, preview) => resolveSeason(SEASONS, new Date(iso), preview)
 test('outside the festive window there is no season', () => {
   for (const d of ['2026-10-31T12:00:00', '2026-11-30T23:59:00', '2027-01-06T00:00:00', '2027-07-15T12:00:00']) {
     assert.equal(at(d), null, d)
+  }
+})
+
+test('the built-in Jamhuri Day greeting owns 12 December, and only those days', () => {
+  // It sits inside Christmas's own window (1 December onwards), so the earlier
+  // entry in SEASONS is what decides: Jamhuri wins the day, Christmas the rest.
+  assert.equal(at('2026-12-11T08:00:00').name, 'jamhuri')
+  assert.equal(at('2026-12-12T10:00:00').name, 'jamhuri')
+  assert.equal(at('2026-12-13T20:00:00').name, 'jamhuri')
+  assert.equal(at('2026-12-10T12:00:00').name, 'christmas')
+  assert.equal(at('2026-12-14T09:00:00').name, 'christmas')
+  // A national day gets gold, not garlands.
+  assert.equal(at('2026-12-12T10:00:00').theme, 'sparkle')
+  assert.equal(at('2026-12-12T10:00:00').key, 'jamhuri-2026')
+})
+
+test('the Jamhuri posters ship with the site, at every width the page asks for', () => {
+  // A poster path that points at nothing is a broken image on the day itself,
+  // so the copy, the files and the manifest are checked together.
+  const variants = JSON.parse(fs.readFileSync(new URL('../src/lib/imageVariants.json', import.meta.url), 'utf8'))
+  const posters = SEASON_COPY.jamhuri.jamhuri.festive.posters
+  assert.equal(posters.length, 2, 'the two designs the hotel sent')
+  for (const poster of posters) {
+    assert.ok(poster.alt, 'every poster is described for blind visitors')
+    assert.ok(fs.existsSync(new URL(`../public${poster.src}`, import.meta.url)), `${poster.src} is missing from public/`)
+    const meta = variants[poster.src]
+    assert.ok(meta, `${poster.src} is missing from imageVariants.json — run npm run images`)
+    assert.ok(meta.widths.length > 0, `${poster.src} has no smaller variants`)
+    for (const w of meta.widths) {
+      const variant = poster.src.replace(/\.webp$/, `-${w}w.webp`)
+      assert.ok(fs.existsSync(new URL(`../public${variant}`, import.meta.url)), `${variant} is missing`)
+    }
   }
 })
 

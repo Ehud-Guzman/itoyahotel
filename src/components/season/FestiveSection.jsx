@@ -141,7 +141,10 @@ export default function FestiveSection({ onBookNow }) {
                       >
                         <img
                           src={imgUrl(poster.src, 840)}
-                          srcSet={imgSrcSet(poster.src)}
+                          // A poster from the Studio is a Sanity CDN URL and gets
+                          // its widths from there; one shipped with the site (see
+                          // SEASON_COPY) gets them from `npm run images` instead.
+                          srcSet={imgSrcSet(poster.src) || srcSet(poster.src)}
                           sizes={
                             posters.length > 1
                               ? '(min-width: 1024px) 360px, 86vw'
