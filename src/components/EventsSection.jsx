@@ -14,6 +14,11 @@ const EVENTS_QUERY = `*[_type == "specialEvent" && active == true] | order(date 
 // any, these built-in photos are shown so the section never goes blank.
 const EVENT_GALLERY_QUERY = `*[_id == "homepagePhotos"][0]{ "images": eventGallery[].asset->url }`
 
+// The bento below is drawn for five photos: one tall on the left, four beside
+// it. Fewer than five is not a smaller version of it, it is one frame and a row
+// of empty cells, so a short Studio list is filled up from the built-in set.
+const BENTO_SLOTS = 5
+
 const FALLBACK_EVENT_IMAGES = [
   { src: '/images/events/homeland-1.webp',      alt: 'Homeland Itoya Event' },
   { src: '/images/events/events-1.webp',        alt: 'Event Setup' },
@@ -52,8 +57,16 @@ export default function EventsSection() {
   // the built-in set when the hotel has not uploaded any yet.
   const galleryDoc = useSanityObject(EVENT_GALLERY_QUERY, null)
   const studioImages = Array.isArray(galleryDoc?.images) ? galleryDoc.images.filter(Boolean) : []
+  // The hotel's own photos lead and keep their order; the built-in ones only
+  // fill the cells it has not filled (a single upload used to take the big
+  // frame and leave the rest of the section blank).
   const bentoImages = studioImages.length > 0
-    ? studioImages.map((src, i) => ({ src, alt: `Event ${i + 1}` }))
+    ? [
+        ...studioImages.map((src, i) => ({ src, alt: `Event ${i + 1}` })),
+        ...FALLBACK_EVENT_IMAGES
+          .filter((fallback) => !studioImages.includes(fallback.src))
+          .slice(0, Math.max(0, BENTO_SLOTS - studioImages.length)),
+      ]
     : FALLBACK_EVENT_IMAGES
 
   return (
