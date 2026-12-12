@@ -40,6 +40,15 @@ const DEFAULTS = {
   cta: 'Book your stay',
 }
 
+// The five days the website's own calendar dresses in the flag (see SEASONS in
+// src/data/seasons.js). A Studio holiday with one of these names takes the
+// built-in entry's place — and its decoration starts on "Celebration", the
+// generic gold, while the flag is a *strip icon* two fields further up. That
+// makes 12 December gold because the icon was set and the decoration was not,
+// which has already happened once. So the generic gold is corrected for these
+// days; anything else the hotel chooses is left alone (see holidayToSeason).
+const NATIONAL_DAYS = new Set(['jamhuri', 'labour', 'madaraka', 'mazingira', 'mashujaa'])
+
 const text = (value) => (typeof value === 'string' && value.trim() ? value.trim() : '')
 
 // "2026-12-13" and nothing else: the form stillShowing() compares against.
@@ -84,7 +93,10 @@ export function holidayToSeason(doc) {
   const title = text(doc.title) || 'Celebration'
   if (!name) return null
 
-  const theme = SEASON_THEMES[doc.theme] ? doc.theme : 'simple'
+  const chosen = SEASON_THEMES[doc.theme] ? doc.theme : 'simple'
+  // The flag for the national days, unless the hotel picked a look of its own.
+  // ("Celebration" is both the default and the only value corrected here.)
+  const theme = chosen === 'sparkle' && NATIONAL_DAYS.has(name) ? 'kenya' : chosen
   const greeting = text(doc.greeting) || title
   // Pictures live in the invitation section, so switching that section off
   // hides them with it (the Studio says so on the switch).

@@ -181,6 +181,25 @@ test('the built-in seasons are always available, and a holiday may replace one',
   assert.equal(resolveSeason(schedule, new Date('2026-12-10T10:00:00'), null).name, 'christmas')
   assert.equal(schedule[0].phases[0].copy.hero, 'Merry Christmas')
 })
+test('a national day left on the plain gold is dressed in the flag', () => {
+  // The website's own calendar paints Jamhuri, Madaraka, Mashujaa, Mazingira and
+  // Labour Day in the flag. A Studio holiday with one of those names replaces
+  // that entry, and its decoration starts on "Celebration" — plain gold — while
+  // "Icon in the strip" is a separate field, so setting the flag icon and
+  // leaving the decoration is the easy mistake. Only that generic gold is
+  // corrected; every other look the hotel picks is kept as picked.
+  for (const slug of ['jamhuri', 'labour', 'madaraka', 'mazingira', 'mashujaa']) {
+    assert.equal(holidayToSeason(doc({ slug, theme: 'sparkle' })).theme, 'kenya', slug)
+  }
+  // A blank decoration means the Studio's initial value, so it counts as gold.
+  assert.equal(holidayToSeason(doc({ slug: 'jamhuri', theme: null })).theme, 'simple')
+
+  assert.equal(holidayToSeason(doc({ slug: 'jamhuri', theme: 'simple' })).theme, 'simple')
+  assert.equal(holidayToSeason(doc({ slug: 'jamhuri', theme: 'christmas' })).theme, 'christmas')
+  assert.equal(holidayToSeason(doc({ slug: 'diwali', theme: 'sparkle' })).theme, 'sparkle', 'a festival keeps its gold')
+  assert.equal(holidayToSeason(doc({ slug: 'fathersday' })).theme, 'sparkle')
+})
+
 test('a Jamhuri holiday added in the Studio takes over the built-in greeting', () => {
   // Why the built-in entry is safe to leave in place: a Studio holiday with the
   // same name replaces it outright (seasonsFromDocs drops the built-in one), so
@@ -200,6 +219,8 @@ test('a Jamhuri holiday added in the Studio takes over the built-in greeting', (
   const season = resolveSeason(schedule, new Date('2026-12-12T10:00:00'), null)
   assert.equal(season.name, 'jamhuri')
   assert.equal(season.phase, 'holiday')
+  // Its decoration slid to "Celebration"; the flag is put back (see above).
+  assert.equal(season.theme, 'kenya')
   assert.equal(schedule[0].phases[0].copy.hero, 'Happy Jamhuri Day')
   // Its own posters win too: the site images are only a stand-in.
   assert.deepEqual(schedule[0].phases[0].copy.festive.posters, [

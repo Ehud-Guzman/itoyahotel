@@ -56,6 +56,17 @@ const THEMES = [
   { title: 'Just a greeting - the strip only',        value: 'simple' },
 ]
 
+// The days the website already dresses in the Kenyan flag. Left on "Celebration"
+// they are painted gold instead, which is easy to do by accident: the strip icon
+// and the decoration are two different fields.
+const NATIONAL_DAYS = {
+  jamhuri:   'Jamhuri Day',
+  mashujaa:  'Mashujaa Day',
+  madaraka:  'Madaraka Day',
+  mazingira: 'Mazingira Day',
+  labour:    'Labour Day',
+}
+
 const THEME_SHORT = {
   christmas: 'Christmas',
   kenya: 'Kenyan',
@@ -110,7 +121,7 @@ export const holiday = {
     // Left open on purpose: uploading the poster is the reason most hotels open
     // this document at all, so it must be visible without hunting for it.
     { name: 'pictures', title: 'Pictures & posters', options: { collapsible: true, collapsed: false } },
-    { name: 'look',   title: 'How it looks',     options: { collapsible: true, collapsed: true } },
+    { name: 'look',   title: 'How it looks',     options: { collapsible: true, collapsed: false } },
   ],
 
   fields: [
@@ -193,10 +204,21 @@ export const holiday = {
     },
 
     {
-      name: 'theme', title: 'Decoration', type: 'string', fieldset: 'look',
+      name: 'theme', title: 'Decoration — the colours of the whole page', type: 'string', fieldset: 'look',
       options: { layout: 'radio', list: THEMES },
       initialValue: 'sparkle',
-      description: 'The look of the day: its colours, a ribbon under the header and its own invitation section. Christmas is the full artwork; the others are colour and motif; “Just a greeting” keeps it to the strip.',
+      description: 'This paints the page: the strip, the ribbon under the header, the greeting, the invitation. It is not the icon in the strip (that is “Icon in the strip”, further up). For Jamhuri Day, Mashujaa Day, Madaraka Day, Mazingira Day and Labour Day choose “Kenyan national day - flag colours”.',
+      // Jamhuri and the other national days have their own colours on the
+      // website; a document that takes one over and stays on the generic gold is
+      // almost always a slip, so say so without blocking the choice.
+      validation: (Rule) => Rule.custom((theme, context) => {
+        const name = NATIONAL_DAYS[context.document?.slug?.current]
+        if (!name || theme !== 'sparkle') return true
+        return {
+          message: `${name} is dressed in the Kenyan flag on the website. “Celebration” paints it gold instead — choose “Kenyan national day” if you want the flag colours.`,
+          level: 'warning',
+        }
+      }),
     },
     {
       name: 'snow', title: 'Falling snow', type: 'boolean', fieldset: 'look',
