@@ -361,8 +361,8 @@ test('every decorated theme has its own artwork file, and a page links only that
   // season.css asks for the variables by name; a rename on either side is a bug.
   const seasonCss = fs.readFileSync(new URL('../src/season.css', import.meta.url), 'utf8')
   assert.ok(seasonCss.includes('var(--art-garland)'), 'season.css never uses the christmas garland')
+  assert.ok(seasonCss.includes('var(--art-swag-kenya)'), "season.css never hangs kenya's bunting")
   for (const theme of themes.filter((t) => t !== 'christmas')) {
-    assert.ok(seasonCss.includes(`var(--art-swag-${theme})`), `season.css never uses ${theme}'s garland`)
     assert.ok(seasonCss.includes(`var(--art-corner-${theme})`), `season.css never uses ${theme}'s logo piece`)
   }
 
@@ -371,6 +371,62 @@ test('every decorated theme has its own artwork file, and a page links only that
   assert.ok(all.includes('--art-garland:'), 'the combined sheet is missing the christmas garland')
   for (const theme of themes.filter((t) => t !== 'christmas')) {
     assert.ok(all.includes(`--art-swag-${theme}:`), `the combined sheet is missing ${theme}`)
+  }
+})
+
+test('each occasion is dressed its own way, not hung off Christmas\'s garland', () => {
+  const css = fs.readFileSync(new URL('../src/season.css', import.meta.url), 'utf8')
+
+  // The band across the top of the header belongs to the two themes whose form is
+  // a rope over the room. Any other theme added to it quietly becomes Christmas
+  // in another colour — which is what made every occasion look the same.
+  const from = css.indexOf('/* A garland across the top edge')
+  assert.ok(from > -1, 'the garland band rule is gone')
+  const band = css.slice(from, css.indexOf('display: block;', from))
+  assert.deepEqual(
+    [...band.matchAll(/data-season="(\w+)"/g)].map((m) => m[1]),
+    ['christmas', 'kenya'],
+    'only Christmas and Kenya hang a garland across the header',
+  )
+
+  // The other five are placed on the screen in their own right, and each in a
+  // different place: hearts rising, a chain under the header's edge, eggs on the
+  // floor, a vine under the corner, stars scattered in the air.
+  const placement = (theme) => {
+    // The last block in the file is the one that wins; the theme is also named in
+    // the shared display list and in the phone overrides, so take the last block
+    // that actually places it.
+    const rules = [...css.matchAll(new RegExp(`html\\[data-season="${theme}"\\] \\.season-baubles \\{[^}]*\\}`, 'g'))]
+      .map((m) => m[0])
+      .filter((rule) => rule.includes('position:'))
+    assert.ok(rules.length, `${theme} is never given a place of its own`)
+    return rules.at(-1)
+  }
+  const anchored = {
+    valentine: [/position: fixed/, /bottom: 2vh/, /column-reverse/],
+    eid: [/position: absolute/, /top: 100%/, /column/],
+    easter: [/position: fixed/, /bottom: \d/, /flex-end/],
+    mothersday: [/position: absolute/, /top: 100%/, /column/],
+    sparkle: [/position: absolute/, /top: 100%/, /column/],
+  }
+  for (const [theme, expected] of Object.entries(anchored)) {
+    for (const pattern of expected) assert.match(placement(theme), pattern, `${theme} is not placed as its theme says`)
+    // Not the header's own slot: the compacting scale must not carry them.
+    assert.match(placement(theme), /transform: /, `${theme}'s marks must not inherit the header's compacting scale`)
+  }
+  assert.ok(css.includes('@keyframes season-rise'), 'no heartbeat to carry the hearts up')
+  // A cord for the chain, a stem for the vine, one side each.
+  assert.match(css, /html\[data-season="eid"\] \.season-baubles--left \{ display: none; \}/, 'the lantern chain hangs on one side only')
+  assert.match(css, /html\[data-season="eid"\] \.season-baubles--right::before/, 'the lanterns need the cord they are strung on')
+  assert.match(css, /html\[data-season="mothersday"\] \.season-baubles--right \{ display: none; \}/, 'the vine climbs one side only')
+  assert.match(css, /html\[data-season="mothersday"\] \.season-baubles i:nth-child\(2\)/, 'the vine is not a straight line')
+  // The vine is the pieces joined: each thread starts where the flower above ends.
+  assert.match(placement('mothersday'), /gap: 0;/, 'the vine joins flower to thread')
+  assert.match(css, /html\[data-season="sparkle"\] \.season-baubles--right \{ right: [^;]+; top: [^;]+; \}/, 'the stars are scattered, not in two rows')
+  // Valentine's, Easter and the gold themes hang nothing off a thread: a rising
+  // heart or a standing egg with a cord on it reads as a balloon or a pull-string.
+  for (const theme of ['valentine', 'easter', 'sparkle']) {
+    assert.ok(!css.includes(`var(--art-hang-${theme}`), `${theme} still hangs a threaded piece`)
   }
 })
 

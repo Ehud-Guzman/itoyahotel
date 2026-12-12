@@ -1,5 +1,5 @@
 /* Footer — minimal premium footer */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import FestiveSwitch from './season/FestiveSwitch'
 import { SeasonSignoff } from './season/SeasonEyebrow'
 
@@ -30,11 +30,34 @@ export default function Footer() {
   const { settings } = useHotel()
   const [receiptOpen, setReceiptOpen] = useState(false)
   const year = new Date().getFullYear()
+  const garlandRef = useRef(null)
+
+  // The footer drapes the same bunting the header does, so at the foot of the
+  // page the two would be in one screenful — the repeat is what looks wrong, not
+  // either garland. While this one is properly in view the header's steps aside
+  // (see season.css); scrolling back up hands the decoration back to the header.
+  // The flag goes on <html> because what it styles lives in the header, a
+  // separate branch of the tree.
+  useEffect(() => {
+    const el = garlandRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      ([entry]) => document.documentElement.toggleAttribute('data-garland-foot', entry.isIntersecting),
+      // Counted once its cord has cleared the bottom fifth of the screen, which
+      // is when someone is actually looking at it rather than at the page above.
+      { rootMargin: '0px 0px -20% 0px' },
+    )
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      document.documentElement.removeAttribute('data-garland-foot')
+    }
+  }, [])
 
   return (
     <footer className="relative bg-primary">
-      {/* Garland draped along the top edge (Christmas season only; see season.css) */}
-      <div className="season-garland season-garland--footer" aria-hidden="true" />
+      {/* Garland draped along the top edge (every decorated theme; see season.css) */}
+      <div ref={garlandRef} className="season-garland season-garland--footer" aria-hidden="true" />
       {/* Main footer */}
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">

@@ -136,16 +136,12 @@ html:not([data-season]) .season-bar {
   pointer-events: none;
 }
 
-/* Every decorated theme hangs a garland (see the occasion block further down
-   for what each one hangs); the themes are listed here so nothing else about
-   the header has to know which theme is running. */
+/* A garland across the top edge is Christmas's form. A national day's bunting is
+   the same gesture — a rope of colour over the room — so Kenya keeps the band
+   too. The other five occasions are not garlands at all, and are given their own
+   place on the screen further down rather than being hung off Christmas's rope. */
 html[data-season="christmas"] .season-garland,
-html[data-season="kenya"] .season-garland,
-html[data-season="valentine"] .season-garland,
-html[data-season="eid"] .season-garland,
-html[data-season="easter"] .season-garland,
-html[data-season="mothersday"] .season-garland,
-html[data-season="sparkle"] .season-garland {
+html[data-season="kenya"] .season-garland {
   display: block;
 }
 
@@ -181,11 +177,11 @@ html[data-season="sparkle"] .season-garland {
 }
 
 /* Once the page is scrolled the header compacts, and so does the garland, so it
-   covers as little of the content passing underneath as possible. */
-.season-garland,
-.season-garland::before,
-.season-garland::after {
-  transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+   covers as little of the content passing underneath as possible. The opacity
+   is the fade below; it groups the two light layers with the cloth, so they go
+   together rather than the bulbs hanging on their own. */
+.season-garland {
+  transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
 }
 
 .season-garland--compact:not(.season-garland--footer),
@@ -202,6 +198,16 @@ html[data-season="sparkle"] .season-garland {
 .season-garland--footer {
   top: 0;
   filter: none;
+}
+
+/* The footer hangs the same bunting along its top edge, so at the foot of the
+   page the header's would be a second one in the same screenful — a repeat
+   rather than a decoration. While the footer's is properly in view (Footer.jsx
+   sets data-garland-foot on <html>) the header's garland and its ornaments step
+   aside, so the bunting shows once at a time and the footer keeps its turn. */
+html[data-garland-foot] .season-garland:not(.season-garland--footer),
+html[data-garland-foot] .season-baubles {
+  opacity: 0;
 }
 
 /* The garland is tied off at the corners, where the three hanging ornaments
@@ -937,44 +943,16 @@ html[data-season="mothersday"] #home::after {
     linear-gradient(to bottom, var(--season-wash), transparent 30%);
 }
 
-/* The garland's slot, filled with the occasion's own decoration: pennants for
-   the national days, hearts, lanterns and crescents, painted eggs and palm,
-   blossom, stars. Each is drawn on the Christmas swag's 240x64, so the header's
-   size, the scrolled size and the phone size above dress them all alike. */
-html[data-season="kenya"] .season-garland      { background-image: var(--art-swag-kenya); }
-html[data-season="valentine"] .season-garland  { background-image: var(--art-swag-valentine); }
-html[data-season="eid"] .season-garland        { background-image: var(--art-swag-eid); }
-html[data-season="easter"] .season-garland     { background-image: var(--art-swag-easter); }
-html[data-season="mothersday"] .season-garland { background-image: var(--art-swag-mothersday); }
-html[data-season="sparkle"] .season-garland    { background-image: var(--art-swag-sparkle); }
+/* Kenya's bunting fills the garland band: pennants, knots and rope, drawn on the
+   Christmas swag's 240x64 so the header's size, the scrolled size and the phone
+   size dress it alike. (The other occasions' swags are drawn — the parts preview
+   in season-previews/ shows them — but they are not hung on this band.) */
+html[data-season="kenya"] .season-garland { background-image: var(--art-swag-kenya); }
 
-/* Only Christmas hangs strung lights; on the other themes the second layer is
-   the occasion's glow, so the light sockets are switched off. */
-html[data-season="kenya"] .season-garland::before,
-html[data-season="valentine"] .season-garland::before,
-html[data-season="eid"] .season-garland::before,
-html[data-season="easter"] .season-garland::before,
-html[data-season="mothersday"] .season-garland::before,
-html[data-season="sparkle"] .season-garland::before {
+/* Kenya hangs cloth, not lights: the second layer is off. */
+html[data-season="kenya"] .season-garland::before {
   display: none;
 }
-
-/* A layer of pure light under the ornaments, breathing slowly, so an Eid
-   lantern reads as lit and a sparkle as shining. Drawn on the same 240x64, so
-   it sits on the ornaments to the pixel. */
-html[data-season="valentine"] .season-garland::after,
-html[data-season="eid"] .season-garland::after,
-html[data-season="easter"] .season-garland::after,
-html[data-season="mothersday"] .season-garland::after,
-html[data-season="sparkle"] .season-garland::after {
-  animation: season-glow 5.5s ease-in-out infinite;
-}
-
-html[data-season="valentine"] .season-garland::after  { background-image: var(--art-swag-valentine-glow); }
-html[data-season="eid"] .season-garland::after        { background-image: var(--art-swag-eid-glow); }
-html[data-season="easter"] .season-garland::after     { background-image: var(--art-swag-easter-glow); }
-html[data-season="mothersday"] .season-garland::after { background-image: var(--art-swag-mothersday-glow); }
-html[data-season="sparkle"] .season-garland::after    { background-image: var(--art-swag-sparkle-glow); }
 
 /* Gold, for the celebrations that are not national days: International Women's
    Day, Father's Day, Diwali, and anything the hotel adds with this look. Its
@@ -991,27 +969,217 @@ html[data-season="kenya"] .season-baubles .o-1 { width: 34px; height: 60px; back
 html[data-season="kenya"] .season-baubles .o-2 { width: 40px; height: 78px; background-image: var(--art-hang-kenya-2); }
 html[data-season="kenya"] .season-baubles .o-3 { width: 28px; height: 46px; background-image: var(--art-hang-kenya-3); }
 
-html[data-season="valentine"] .season-baubles .o-1 { width: 32px; height: 50px; background-image: var(--art-hang-valentine-1); }
-html[data-season="valentine"] .season-baubles .o-2 { width: 42px; height: 74px; background-image: var(--art-hang-valentine-2); }
-html[data-season="valentine"] .season-baubles .o-3 { width: 26px; height: 40px; background-image: var(--art-hang-valentine-3); }
+/* Valentine's Day does not hang anything: its hearts rise (see the layout
+   section below), drawn cordless from the logo pair rather than from the
+   hangers — a thread under a rising heart would read as a falling balloon. */
 
 html[data-season="eid"] .season-baubles .o-1 { width: 34px; height: 66px; background-image: var(--art-hang-eid-1); }
 html[data-season="eid"] .season-baubles .o-2 { width: 34px; height: 58px; background-image: var(--art-hang-eid-2); }
 html[data-season="eid"] .season-baubles .o-3 { width: 26px; height: 46px; background-image: var(--art-hang-eid-3); }
 
-html[data-season="easter"] .season-baubles .o-1 { width: 30px; height: 52px; background-image: var(--art-hang-easter-1); }
-html[data-season="easter"] .season-baubles .o-2 { width: 36px; height: 70px; background-image: var(--art-hang-easter-2); }
-html[data-season="easter"] .season-baubles .o-3 { width: 38px; height: 76px; background-image: var(--art-hang-easter-3); }
+/* Easter stands its eggs on the floor instead of hanging them (see the layout
+   section below), so those pieces come from the logo and the greeting mark. */
 
 html[data-season="mothersday"] .season-baubles .o-1 { width: 40px; height: 72px; background-image: var(--art-hang-mothersday-1); }
 html[data-season="mothersday"] .season-baubles .o-2 { width: 32px; height: 54px; background-image: var(--art-hang-mothersday-2); }
 html[data-season="mothersday"] .season-baubles .o-3 { width: 34px; height: 66px; background-image: var(--art-hang-mothersday-3); }
 
-html[data-season="sparkle"] .season-baubles .o-1 { width: 30px; height: 50px; background-image: var(--art-hang-sparkle-1); }
-html[data-season="sparkle"] .season-baubles .o-2 { width: 40px; height: 74px; background-image: var(--art-hang-sparkle-2); }
-html[data-season="sparkle"] .season-baubles .o-3 { width: 24px; height: 40px; background-image: var(--art-hang-sparkle-3); }
+/* The gold celebrations scatter their stars instead of hanging them (see the
+   layout section below), so they use the cordless glyph, not the star drops. */
 
-/* The invitation section takes the occasion's colour... */
+/* ---- Where each occasion puts its decoration ---------------------------
+   A pine garland over the top edge is Christmas's form, and a national day's
+   bunting is close enough to share it, so those two keep the band. The other
+   five are not garlands at all: hanging them from the same rope is exactly what
+   made every occasion look like Christmas in another colour. Each one is given
+   its own place, and its own direction of travel, instead:
+
+     valentine   hearts rising up both edges, and passing
+     eid         a lantern chain on its cord under the header's right corner
+     easter      eggs and a palm posy stood in the corners of the floor
+     mothersday  a rose vine down the left corner, flower joined to thread
+     sparkle     stars scattered in the air, breathing where they are
+
+   The pieces are the ones drawn for the header already — no new artwork. Those
+   that are tied to the header's edge (eid, mothersday, sparkle) are absolute, so
+   they travel with the sticky bar and still keep off its white face; the two
+   that belong to the screen itself (valentine's rise, easter's floor) are fixed.
+   None of them is the header's ornament, so each sets its own transform instead
+   of inheriting the compacting scale. */
+
+/* Valentine's Day: hearts drift up past the content, so the page has a pulse of
+   its own. Two hearts, no thread — the logo's pair, not the hangers. */
+html[data-season="valentine"] .season-baubles {
+  position: fixed;
+  top: auto;
+  bottom: 2vh;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: clamp(56px, 9vh, 112px);
+  transform: none;
+}
+html[data-season="valentine"] .season-baubles--left { left: 2vw; }
+html[data-season="valentine"] .season-baubles--right { right: 2vw; }
+html[data-season="valentine"] .season-baubles i {
+  width: clamp(22px, 2.2vw, 34px);
+  height: clamp(22px, 2.2vw, 34px);
+  background-image: var(--art-corner-valentine);
+  opacity: 0;
+  animation: season-rise 14s linear infinite;
+}
+html[data-season="valentine"] .season-baubles i:nth-child(2) { animation-delay: -4.7s; }
+html[data-season="valentine"] .season-baubles i:nth-child(3) { animation-delay: -9.3s; }
+html[data-season="valentine"] .season-baubles--right i:nth-child(2) { animation-delay: -7.1s; }
+html[data-season="valentine"] .season-baubles--right i:nth-child(3) { animation-delay: -2.4s; }
+
+/* Idd: three fanous on one cord under the header's edge, still hanging — a chain
+   in one place, not a border round the page. Absolute rather than fixed, so the
+   chain keeps clear of the white bar above it whatever the header's height. The
+   moon keeps the logo corner. */
+html[data-season="eid"] .season-baubles {
+  position: absolute;
+  top: 100%;
+  flex-direction: column;
+  gap: 0;
+  transform: none;
+}
+html[data-season="eid"] .season-baubles--left { display: none; }
+html[data-season="eid"] .season-baubles--right { right: 2.2vw; }
+/* The cord the lanterns are strung on: three separate threads read as three
+   balloons, one line behind them reads as a chain. */
+html[data-season="eid"] .season-baubles--right::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: -10px;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(to bottom, rgba(120, 98, 52, 0.55), rgba(120, 98, 52, 0.1));
+}
+
+/* Easter: painted eggs on the floor with a palm posy between them, stood in the
+   corners rather than hung. Nothing here is on a thread — the posy is the logo's
+   own and the eggs the greeting's — because a cord on a standing egg reads as a
+   pull-string. Tight and low, so the three read as one posy. */
+html[data-season="easter"] .season-baubles {
+  position: fixed;
+  top: auto;
+  bottom: 8px;
+  align-items: flex-end;
+  gap: 4px;
+  transform: scale(1.15);
+}
+html[data-season="easter"] .season-baubles--left { left: 1.8vw; transform-origin: bottom left; }
+/* Clear of the chat button in the bottom right, which the floor's own corner
+   would otherwise be behind. */
+html[data-season="easter"] .season-baubles--right { right: 7vw; transform-origin: bottom right; }
+html[data-season="easter"] .season-baubles .o-1 { width: 30px; height: 40px; background-image: var(--art-glyph-easter); }
+html[data-season="easter"] .season-baubles .o-2 { width: 58px; height: 58px; background-image: var(--art-corner-easter); }
+html[data-season="easter"] .season-baubles .o-3 { width: 26px; height: 36px; background-image: var(--art-glyph-easter); }
+html[data-season="easter"] .season-baubles i {
+  transform-origin: 50% 100%;
+  animation: season-sway-up 7s ease-in-out infinite alternate;
+}
+html[data-season="easter"] .season-baubles i:nth-child(2) { animation-duration: 8.6s; animation-delay: -2.2s; }
+html[data-season="easter"] .season-baubles i:nth-child(3) { animation-duration: 6.1s; animation-delay: -1.1s; }
+
+/* Mother's Day: one vine of roses down the left edge, made of the pieces
+   themselves — each thread begins where the blossom above it ends, so they are
+   joined rather than three flowers hung separately at random heights. */
+html[data-season="mothersday"] .season-baubles {
+  position: absolute;
+  top: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  transform: scale(1.15);
+  transform-origin: top left;
+}
+html[data-season="mothersday"] .season-baubles--left { left: 2.4vw; }
+html[data-season="mothersday"] .season-baubles--right { display: none; }
+/* A vine leans: the cluster steps a little off the straight down. */
+html[data-season="mothersday"] .season-baubles i:nth-child(2) { transform: translateX(10px); }
+html[data-season="mothersday"] .season-baubles i:nth-child(3) { transform: translateX(-5px); }
+
+/* The gold celebrations: stars where they are, breathing, with no rope and no
+   corners. Gold is light, so it is light the theme adds — scattered under the
+   header, never on the white bar itself. */
+html[data-season="sparkle"] .season-baubles {
+  position: absolute;
+  top: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(64px, 15vh, 150px);
+  transform: none;
+}
+html[data-season="sparkle"] .season-baubles--left { left: 4vw; }
+html[data-season="sparkle"] .season-baubles--right { right: 5vw; top: calc(100% + 9vh); }
+html[data-season="sparkle"] .season-baubles i {
+  width: clamp(16px, 1.7vw, 26px);
+  height: clamp(16px, 1.7vw, 26px);
+  background-image: var(--art-glyph-sparkle);
+  animation: season-glow 4.2s ease-in-out infinite;
+}
+html[data-season="sparkle"] .season-baubles i:nth-child(2) { animation-delay: -1.4s; }
+html[data-season="sparkle"] .season-baubles i:nth-child(3) { animation-delay: -2.8s; }
+/* Off the column a little, so the two sides do not read as two rows. */
+html[data-season="sparkle"] .season-baubles i:nth-child(1) { transform: translateX(-7px); }
+html[data-season="sparkle"] .season-baubles i:nth-child(2) { transform: translateX(15px); }
+html[data-season="sparkle"] .season-baubles i:nth-child(3) { transform: translateX(-11px); }
+
+/* A national day: the pennants come off the string into a fan at each corner —
+   cloth, and still, unlike the ornaments that swing. */
+html[data-season="kenya"] .season-baubles { gap: 0; }
+html[data-season="kenya"] .season-baubles i { animation: none; }
+html[data-season="kenya"] .season-baubles i:nth-child(1) { transform: rotate(-24deg); }
+html[data-season="kenya"] .season-baubles i:nth-child(3) { transform: rotate(24deg); }
+html[data-season="kenya"] .season-baubles i:nth-child(2),
+html[data-season="kenya"] .season-baubles i:nth-child(3) { margin-left: -10px; }
+
+@keyframes season-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.7);
+  }
+  12%,
+  76% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-52vh) scale(1.05);
+  }
+}
+
+@keyframes season-sway-up {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+/* The rise is what carries the hearts into view, so with motion off they have
+   to be placed there instead of travelling. (The other four stand still
+   without losing anything.) */
+@media (prefers-reduced-motion: reduce) {
+  html[data-season="valentine"] .season-baubles i {
+    opacity: 0.8;
+  }
+}
+
+/* A phone's corners are close together, so the pieces that were enlarged for the
+   desktop corners come back in a little, and the vine steps off the edge. The
+   phone's chat bar owns the bottom of the screen, so the floor's eggs rise
+   above it rather than hide behind it. */
+@media (max-width: 640px) {
+  html[data-season="easter"] .season-baubles { bottom: 84px; transform: scale(1); }
+  html[data-season="easter"] .season-baubles--right { right: 4vw; }
+  html[data-season="mothersday"] .season-baubles { left: 2.6vw; transform: scale(1.05); }
+}
+
+
 .festive-section[data-theme="kenya"] {
   background-image: linear-gradient(135deg, #0d0d0d 0%, #1b1616 45%, #10381f 100%);
 }
