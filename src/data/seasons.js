@@ -33,10 +33,17 @@ export const SEASONS = [
   // Listed above Christmas on purpose: both match in mid-December, and
   // resolveSeason() returns the first match, so the day itself belongs to
   // Jamhuri and the 13th is Christmas again.
+  //
+  // `years` pins it to one December. The other seasons repeat every year
+  // because "Merry Christmas" is always true; these posters carry 2026 prices,
+  // so they must stop when the day does. Next year the hotel can either add the
+  // holiday in the Studio (the better place for dated artwork) or update the
+  // posters and this list.
   {
     name: 'jamhuri',
     theme: 'sparkle',
     label: 'Jamhuri Day',
+    years: [2026],
     features: { snow: false, themeName: 'Jamhuri Day greeting' },
     phases: [
       { id: 'jamhuri', from: '12-11', to: '12-13' },
@@ -144,6 +151,10 @@ export const SEASON_COPY = {
  * @param now      a Date
  * @param preview  "off", "<season>" or "<season>:<phase>", or a falsy value
  * @returns {{ name, phase, year, key, theme } | null}  `year` is the year the season began
+ *
+ * A season may carry `years` (e.g. [2026]) when what it says only holds for
+ * those years. The date lookup respects it; the preview ignores it, so a
+ * one-year season can still be looked at once it has passed.
  */
 export function resolveSeason(seasons, now, preview) {
   var mmdd = function (text) {
@@ -187,7 +198,12 @@ export function resolveSeason(seasons, now, preview) {
     for (var p = 0; p < season.phases.length; p++) {
       if (!inPhase(season.phases[p], value)) continue
       var startsBefore = value < mmdd(season.phases[0].from)
-      return result(season, season.phases[p], startsBefore ? thisYear - 1 : thisYear)
+      var year = startsBefore ? thisYear - 1 : thisYear
+      // A season may be pinned to certain years (`years: [2026]`) when what it
+      // says only holds for those: the built-in Jamhuri posters carry that
+      // year's prices, so the day must not come back the following December.
+      if (season.years && season.years.indexOf(year) === -1) continue
+      return result(season, season.phases[p], year)
     }
   }
   return null

@@ -24,6 +24,19 @@ test('the built-in Jamhuri Day greeting owns 12 December, and only those days', 
   assert.equal(at('2026-12-12T10:00:00').key, 'jamhuri-2026')
 })
 
+test('the Jamhuri entry is pinned to 2026, so its priced posters never return', () => {
+  // Christmas repeats because "Merry Christmas" is always true; these posters
+  // quote 2026 prices, so the following December has to fall back to Christmas
+  // rather than show last year's offer.
+  assert.equal(at('2027-12-11T08:00:00').name, 'christmas')
+  assert.equal(at('2027-12-12T10:00:00').name, 'christmas')
+  assert.equal(at('2027-12-13T20:00:00').name, 'christmas')
+  assert.equal(at('2027-12-12T10:00:00').year, 2027)
+  // Preview still reaches it after the day, which is how it gets checked.
+  assert.equal(at('2027-06-01T10:00:00', 'jamhuri').name, 'jamhuri')
+  assert.equal(at('2027-06-01T10:00:00', 'jamhuri').phase, 'jamhuri')
+})
+
 test('the Jamhuri posters ship with the site, at every width the page asks for', () => {
   // A poster path that points at nothing is a broken image on the day itself,
   // so the copy, the files and the manifest are checked together.
