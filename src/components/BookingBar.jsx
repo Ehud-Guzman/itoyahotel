@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { FiCalendar, FiUsers, FiChevronDown, FiBriefcase } from 'react-icons/fi'
+import { FiCalendar, FiUsers, FiChevronDown, FiChevronUp, FiBriefcase } from 'react-icons/fi'
 import { useHotel } from '../lib/hotel'
-import useBookingBarShown from '../lib/useBookingBarShown'
+import useBookingBarShown, { setBookingBarPushed, useBookingBarPushed } from '../lib/useBookingBarShown'
 import { GUEST_OPTIONS, guestCountFrom } from '../lib/guestOptions'
 import { formatMoney, nightlyFor } from '../lib/hotelData'
 
@@ -24,6 +24,7 @@ function tomorrowStr() {
 
 export default function BookingBar({ onBookNow }) {
   const { visible, hiddenByScroll } = useBookingBarShown()
+  const pushed = useBookingBarPushed()     // the guest pushed the bar down
   const { rooms: ROOMS } = useHotel()      // live prices from the Studio
   const [hovering,     setHovering]     = useState(false)
   const [checkIn,  setCheckIn]  = useState(todayStr())
@@ -38,9 +39,13 @@ export default function BookingBar({ onBookNow }) {
   const guestCount    = guestCountFrom(guests)
   const nightlyRate   = nightlyFor(selectedRoom, 'local', 'bb', guestCount) ?? selectedRoom.price
 
-  const shown = visible && (!hiddenByScroll || hovering)
+  // A pushed-down bar stays down until the guest pulls it back (it is not
+  // re-opened by hover or by scrolling, which is the point of pushing it). It
+  // still leaves the page by itself at the top of the page and in the footer.
+  const shown = visible && !pushed && (!hiddenByScroll || hovering)
 
   return (
+    <>
     <div
       role="complementary"
       aria-label="Quick booking"
@@ -53,6 +58,20 @@ export default function BookingBar({ onBookNow }) {
         ${shown ? 'translate-y-0' : 'translate-y-full pointer-events-none'}
       `}
     >
+      {/* The handle that pushes the bar down: it costs no height of its own and
+          reads as a drawer, so the page behind it can be seen in full. */}
+      <div className="flex justify-center">
+        <button
+          type="button"
+          onClick={() => setBookingBarPushed(true)}
+          aria-label="Push the booking bar down"
+          title="Push the booking bar down"
+          className="flex h-6 w-16 items-center justify-center rounded-t-md border border-b-0 border-gold bg-white text-ink/60 shadow-[0_-3px_10px_rgba(0,0,0,0.10)] transition-colors duration-200 hover:bg-gold hover:text-white"
+        >
+          <FiChevronDown size={14} aria-hidden="true" />
+        </button>
+      </div>
+
       <div className="bg-white border-t-2 border-gold shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
         <div className="max-w-7xl mx-auto px-6 lg:px-10 py-4">
           <div className="flex items-end gap-3">
@@ -185,5 +204,26 @@ export default function BookingBar({ onBookNow }) {
 
       </div>
     </div>
+
+    {/* Pushed down, the bar leaves one small tab at the foot of the page: the
+        way back, without covering anything while the guest reads. */}
+    <button
+      type="button"
+      onClick={() => setBookingBarPushed(false)}
+      className={`
+        fixed bottom-4 left-1/2 -translate-x-1/2 z-40
+        hidden lg:inline-flex items-center gap-2
+        border border-gold/70 bg-white/95 px-5 py-2.5
+        font-sans text-[9.5px] font-semibold uppercase tracking-[0.22em] text-ink
+        shadow-[0_4px_16px_rgba(0,0,0,0.12)]
+        transition-all duration-300
+        hover:bg-gold hover:text-white
+        ${pushed && visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}
+      `}
+    >
+      <FiChevronUp size={13} aria-hidden="true" />
+      Book your stay
+    </button>
+    </>
   )
 }

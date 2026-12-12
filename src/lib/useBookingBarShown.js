@@ -1,5 +1,49 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
+// ── "Push the bar down" ──────────────────────────────────────────────────────
+// The guest can push the booking bar down with the handle above it (it covers
+// a slice of the page, which matters on a short screen). The state lives
+// outside React, and in sessionStorage, so BookingBar and ChatBot agree on it
+// (the chat button drops back to the floor while the bar is out of the way) and
+// a guest who pushed it down is not given it again on the next page in the tab.
+const PUSH_KEY = 'itoya-booking-bar-pushed'
+
+let pushed = null                   // null = not read from storage yet
+const pushedListeners = new Set()
+
+function readPushed() {
+  if (pushed === null) {
+    try {
+      pushed = typeof window !== 'undefined' && window.sessionStorage.getItem(PUSH_KEY) === '1'
+    } catch {
+      pushed = false                // private mode: keep it in memory only
+    }
+  }
+  return pushed
+}
+
+export function useBookingBarPushed() {
+  return useSyncExternalStore(
+    (listener) => {
+      pushedListeners.add(listener)
+      return () => pushedListeners.delete(listener)
+    },
+    readPushed,
+    () => false,
+  )
+}
+
+export function setBookingBarPushed(next) {
+  pushed = next
+  try {
+    window.sessionStorage.setItem(PUSH_KEY, next ? '1' : '0')
+  } catch {
+    // private mode, storage full, ...: the value above still works
+  }
+  pushedListeners.forEach((listener) => listener())
+}
+
+// ── When the bar belongs on screen ───────────────────────────────────────────
 // Booking bar visibility, shared between BookingBar and ChatBot so the chat
 // button can sit just above the bar only while the bar is actually on screen.
 //

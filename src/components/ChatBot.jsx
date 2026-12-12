@@ -9,7 +9,7 @@ import {
   FaPhoneAlt,
   FaEnvelope,
 } from "react-icons/fa";
-import useBookingBarShown from "../lib/useBookingBarShown";
+import useBookingBarShown, { useBookingBarPushed } from "../lib/useBookingBarShown";
 import { useHotel } from "../lib/hotel";
 import { DEFAULT_ROOMS, DEFAULT_SETTINGS, PLANS, EXTRA_GUEST_FEE, rateFor as planRate, formatMoney, telHref, waLink } from "../lib/hotelData";
 import { HOTEL_POLICIES, policyText } from "../lib/hotelPolicies";
@@ -1420,12 +1420,14 @@ export default function ChatBot() {
   const inputRef = useRef(null);
 
   // Lift above the booking bar only while the bar is actually on screen
-  // (it's a lg:-only element, so ignore its state on smaller viewports)
+  // (it's a lg:-only element, so ignore its state on smaller viewports).
+  // A bar the guest has pushed down is out of the way, so the button drops back.
   const { shown: barShown } = useBookingBarShown();
+  const barPushed = useBookingBarPushed();
   const hotel = useHotel();
   syncHotel(hotel);   // answers read the live settings and rates from here
   const atTop =
-    barShown && typeof window !== "undefined" && window.innerWidth >= 1024;
+    barShown && !barPushed && typeof window !== "undefined" && window.innerWidth >= 1024;
 
   useEffect(() => {
     const handleScroll = () => setMobileScrolled(window.scrollY > 80);
