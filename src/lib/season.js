@@ -9,7 +9,8 @@ import { SEASONS, SEASON_COPY, SEASON_THEMES } from '../data/seasons'
 //
 //   data-season-name/-phase/-year   a season is running (always set in season)
 //   data-season                     ...and the visitor has it switched on.
-//                                   Holds the THEME (christmas/sparkle/simple),
+//                                   Holds the THEME (christmas, kenya, valentine,
+//                                   eid, easter, mothersday, sparkle, simple),
 //                                   which is what the CSS keys on, so a holiday
 //                                   the hotel adds in the Studio only needs to
 //                                   pick a theme, not a new stylesheet.
@@ -114,14 +115,18 @@ const setThemeColor = (color) => {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
 }
 
-// The artwork is its own stylesheet, linked only in season (src/season-art.css),
-// so the rest of the year it is never downloaded.
-const addArt = () => {
-  if (document.getElementById('season-art')) return
+// The artwork lives in one stylesheet per theme (src/season-art/), linked only in
+// season and only for the theme on the page, so the rest of the year it is never
+// downloaded and a decorated page parses one theme's art, not all eight.
+const addArt = (theme) => {
+  const existing = document.getElementById('season-art')
+  if (existing?.dataset.theme === theme) return
+  existing?.remove()
   const link = document.createElement('link')
   link.id = 'season-art'
   link.rel = 'stylesheet'
-  link.href = '/season-art.css'
+  link.href = `/season-art-${theme}.css`
+  link.dataset.theme = theme
   document.head.appendChild(link)
 }
 
@@ -158,10 +163,12 @@ export function applyResolvedSeason(season) {
   } else {
     root.setAttribute('data-season', season.theme)
     setThemeColor(chromeFor(season))
-    // Only the Christmas look has artwork; the other themes are colour and type,
-    // so they must not pay for the 28 kB of garlands.
-    if (season.theme === 'christmas') addArt()
-    else removeArt()
+    // Every theme but the plain one hangs its own artwork; "simple" is colour
+    // and type only, so it must not pay for the garlands. A holiday naming a
+    // theme that has no drawing (which src/season-art/ would not have a file
+    // for) gets no link at all rather than a 404 dressed as a stylesheet.
+    if (season.theme === 'simple' || !SEASON_THEMES[season.theme]) removeArt()
+    else addArt(season.theme)
   }
 
   setAttr('data-season-bar', readStore('localStorage', 'season-bar') === season.key ? 'closed' : null)

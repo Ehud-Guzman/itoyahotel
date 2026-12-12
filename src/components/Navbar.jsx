@@ -71,7 +71,7 @@ export default function Navbar({ onBookNow }) {
 
             {/* Hotel Itoya — left */}
             <a href="#home" className="relative shrink-0 group flex flex-col items-start gap-1">
-              <span className="season-holly" aria-hidden="true" />
+              <span className="season-corner" aria-hidden="true" />
               <img
                 src="/logos/hotel-itoya-logo.webp"
                 alt="Hotel Itoya"
@@ -134,7 +134,7 @@ export default function Navbar({ onBookNow }) {
               `}
             >
               <a href="#home" className="relative group shrink-0">
-                <span className="season-holly" aria-hidden="true" />
+                <span className="season-corner" aria-hidden="true" />
                 <img
                   src="/logos/hotel-itoya-logo.webp"
                   alt="Hotel Itoya"
@@ -264,13 +264,13 @@ export default function Navbar({ onBookNow }) {
         </nav>
       </div>
 
-      {/* Garland and hanging baubles (decoration, Christmas season only; see season.css) */}
+      {/* Garland and hanging ornaments (every decorated theme has its own; see season.css) */}
       <div className={`season-garland ${scrolled ? 'season-garland--compact' : ''}`} aria-hidden="true" />
       <div className={`season-baubles season-baubles--left ${scrolled ? 'season-baubles--compact' : ''}`} aria-hidden="true">
-        <i className="b-burgundy" /><i className="b-gold" /><i className="b-pine" />
+        <i className="o-1" /><i className="o-2" /><i className="o-3" />
       </div>
       <div className={`season-baubles season-baubles--right ${scrolled ? 'season-baubles--compact' : ''}`} aria-hidden="true">
-        <i className="b-pine" /><i className="b-gold" /><i className="b-burgundy" />
+        <i className="o-3" /><i className="o-2" /><i className="o-1" />
       </div>
 
     </header>

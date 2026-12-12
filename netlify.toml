@@ -31,7 +31,10 @@
     Cache-Control = "public, max-age=300, must-revalidate"
 
 [[headers]]
-  for = "/season-art.css"
+  # Both the whole set and the one file per theme (/season-art-<theme>.css). The
+  # art only changes when the site is redeployed, but the name is fixed, so five
+  # minutes keeps a deploy from being hidden behind a year-old copy.
+  for = "/season-art*.css"
   [headers.values]
     Cache-Control = "public, max-age=300, must-revalidate"
 

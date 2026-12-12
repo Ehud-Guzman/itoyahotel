@@ -274,7 +274,7 @@ export const SEASONS = [
     phases: [{ id: 'diwali', dates: diwaliDays() }],
   },
   // The whole of December, with Christmas at the heart of it and the New Year
-  // on the far side. The only season here with artwork (season-art.css).
+  // on the far side. The first season here to carry artwork (src/season-art/).
   //
   // Five greetings, because the last week of December is three different days
   // and one wish ("Happy New Year") is wrong for two of them: Boxing Day, New

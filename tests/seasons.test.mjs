@@ -324,6 +324,56 @@ test('the seasonal strip does not repeat the booking bar button on a desktop', (
   )
 })
 
+test('every decorated theme has its own artwork file, and a page links only that one', () => {
+  // src/season-art/<theme>.css is what season-boot.js links (one file, ~2-5 kB
+  // gzipped) instead of the whole set, so a theme in SEASON_THEMES without a file
+  // would render a bare page: fail here rather than in the browser.
+  const dir = new URL('../src/season-art/', import.meta.url)
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.css')).sort()
+  const themes = Object.keys(SEASON_THEMES).filter((theme) => theme !== 'simple').sort()
+  assert.deepEqual(files, themes.map((theme) => `${theme}.css`))
+
+  const art = (theme) => fs.readFileSync(new URL(`${theme}.css`, dir), 'utf8')
+  for (const theme of themes) {
+    const css = art(theme)
+    if (theme === 'christmas') {
+      // The original set: named for what each piece is, because there is one of
+      // each on the page.
+      for (const name of ['garland', 'lights-a', 'lights-b', 'bauble-burgundy', 'bauble-gold', 'bauble-pine', 'holly', 'flake']) {
+        assert.ok(css.includes(`--art-${name}:`), `christmas has no ${name}`)
+      }
+      continue
+    }
+    // A garland for every theme; kenya's bunting is cloth, not light.
+    assert.ok(css.includes(`--art-swag-${theme}:`), `${theme} has no garland`)
+    assert.equal(css.includes(`--art-swag-${theme}-glow:`), theme !== 'kenya', `${theme} glow layer, only kenya goes without`)
+    for (const slot of [1, 2, 3]) assert.ok(css.includes(`--art-hang-${theme}-${slot}:`), `${theme} is short of hanging ornaments`)
+    assert.ok(css.includes(`--art-corner-${theme}:`), `${theme} has no logo piece`)
+    assert.ok(css.includes(`--art-glyph-${theme}:`), `${theme} has no greeting mark`)
+    // Inline SVG only: the whole point is that a season costs no image requests.
+    const values = css.match(/--art-[a-z0-9-]+: [^;]+;/g) || []
+    assert.ok(values.length >= 6, `${theme} declares too few pieces`)
+    for (const value of values) {
+      assert.ok(value.includes(': url("data:image/svg+xml,'), `${theme} points at something other than an inline SVG`)
+    }
+  }
+
+  // season.css asks for the variables by name; a rename on either side is a bug.
+  const seasonCss = fs.readFileSync(new URL('../src/season.css', import.meta.url), 'utf8')
+  assert.ok(seasonCss.includes('var(--art-garland)'), 'season.css never uses the christmas garland')
+  for (const theme of themes.filter((t) => t !== 'christmas')) {
+    assert.ok(seasonCss.includes(`var(--art-swag-${theme})`), `season.css never uses ${theme}'s garland`)
+    assert.ok(seasonCss.includes(`var(--art-corner-${theme})`), `season.css never uses ${theme}'s logo piece`)
+  }
+
+  // The whole set is still emitted for the preview pages in season-previews/.
+  const all = fs.readFileSync(new URL('../src/season-art.css', import.meta.url), 'utf8')
+  assert.ok(all.includes('--art-garland:'), 'the combined sheet is missing the christmas garland')
+  for (const theme of themes.filter((t) => t !== 'christmas')) {
+    assert.ok(all.includes(`--art-swag-${theme}:`), `the combined sheet is missing ${theme}`)
+  }
+})
+
 test('resolveSeason is self-contained (it is inlined into /season-boot.js)', () => {
   // Rebuild it from its own source in an empty scope: it must not reference
   // module-level names, and it must stay plain ES5 for the inline script.

@@ -13,7 +13,10 @@
     "test": "node --test tests/*.test.mjs && npm --prefix server test",
     "images": "node scripts/generate-image-variants.mjs",
     "images:hero": "node scripts/import-hero-images.mjs",
-    "icons": "node scripts/generate-favicons.mjs"
+    "icons": "node scripts/generate-favicons.mjs",
+    "art": "node scripts/generate-season-art.mjs",
+    "art:shots": "node scripts/screenshot-seasons.mjs",
+    "check:seasons": "node scripts/check-seasons-live.mjs"
   },
   "dependencies": {
     "@sanity/client": "^7.23.0",

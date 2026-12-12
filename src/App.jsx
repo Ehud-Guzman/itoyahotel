@@ -13,11 +13,15 @@ import ContactSection from './components/ContactSection'
 import Footer from './components/Footer'
 import ParkingSection from './components/ParkingSection'
 import ReceptionSection from './components/ReceptionSection'
-import BookingModal from './components/BookingModal'
 import BookingBar   from './components/BookingBar'
 import SeasonLayer  from './components/season/SeasonLayer'
 import FestiveSection from './components/season/FestiveSection'
 
+// The booking flow is ~60 kB of source that nobody needs until they book, so it
+// stays out of the first download and is fetched when the button is pressed. It
+// renders nothing at all while closed, so mounting it on open is the same thing
+// the eager import did — one chunk later.
+const BookingModal  = lazy(() => import('./components/BookingModal'))
 const GallerySection  = lazy(() => import('./components/GallerySection'))
 const Testimonials    = lazy(() => import('./components/Testimonials'))
 const ChatBot         = lazy(() => import('./components/ChatBot'))
@@ -78,11 +82,15 @@ export default function App() {
         <ChatBot />
       </Suspense>
 
-      <BookingModal
-        isOpen={bookingOpen}
-        onClose={() => setBookingOpen(false)}
-        preselected={preselected}
-      />
+      {bookingOpen && (
+        <Suspense fallback={null}>
+          <BookingModal
+            isOpen={bookingOpen}
+            onClose={() => setBookingOpen(false)}
+            preselected={preselected}
+          />
+        </Suspense>
+      )}
     </>
   )
 }

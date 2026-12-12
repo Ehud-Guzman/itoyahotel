@@ -33,8 +33,12 @@ const checks = [
   { path: '/privacy-policy',   status: 200, has: ['What we collect'] },
   { path: '/admin',            status: 200, has: ['id="root"'], header: ['x-robots-tag'] },
   { path: '/admin/',           status: 200, has: ['id="root"'] },
-  { path: '/season-boot.js',   status: 200, has: ['data-season-name', '/season-art.css'] },
-  { path: '/season-art.css',   status: 200, has: ['--art-garland'] },
+  { path: '/season-boot.js',   status: 200, has: ['data-season-name', '"/season-art-" + season.theme + ".css"'] },
+  // One file per decorated theme, plus the whole set the previews read.
+  ...['', '-christmas', '-kenya', '-valentine', '-eid', '-easter', '-mothersday', '-sparkle'].map((theme) => ({
+    path: `/season-art${theme}.css`, status: 200,
+    has: theme === '' || theme === '-christmas' ? ['--art-garland'] : [`--art-swag${theme}`],
+  })),
   { path: '/sitemap.xml',      status: 200, has: ['<loc>https://hotelitoya.co.ke/</loc>', '<loc>https://hotelitoya.co.ke/privacy</loc>'] },
   { path: '/robots.txt',       status: 200, has: ['Sitemap:'] },
   { path: '/no-such-page-xyz', status: 404, has: ['Page Not Found'] },

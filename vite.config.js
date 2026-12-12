@@ -53,14 +53,20 @@ const seasonBootSource = () => `(function () {
       var theme = document.querySelector('meta[name="theme-color"]');
       var themes = ${JSON.stringify(SEASON_THEMES)};
       if (theme) theme.setAttribute("content", (season.phase === "newyear" || season.phase === "newyearseve") ? "#1f5a3d" : (themes[season.theme] || {}).chrome || "#8c5f2e");
-      // The festive artwork is its own file, fetched only for the Christmas look
-      // (see src/season-art.css) — the other themes are colour and type only.
-      if (season.theme === "christmas" && !document.getElementById("season-art")) {
-        var art = document.createElement("link");
-        art.id = "season-art";
-        art.rel = "stylesheet";
-        art.href = "/season-art.css";
-        document.head.appendChild(art);
+      // The festive artwork is its own file, fetched for every theme that hangs
+      // decoration — one file per theme (see src/season-art/), because a page
+      // only ever wears one. The whole set is 165 kB; an occasion's own is 11-43.
+      if (season.theme !== "simple" && themes[season.theme]) {
+        var art = document.getElementById("season-art");
+        if (!art || art.getAttribute("data-theme") !== season.theme) {
+          if (art) art.parentNode.removeChild(art);
+          art = document.createElement("link");
+          art.id = "season-art";
+          art.rel = "stylesheet";
+          art.href = "/season-art-" + season.theme + ".css";
+          art.setAttribute("data-theme", season.theme);
+          document.head.appendChild(art);
+        }
       }
     }
     if (read("localStorage", "season-bar") === season.key) d.setAttribute("data-season-bar", "closed");
@@ -69,7 +75,14 @@ const seasonBootSource = () => `(function () {
 })();
 `
 
-const seasonArtSource = () => fs.readFileSync(fileURLToPath(new URL('./src/season-art.css', import.meta.url)), 'utf8')
+const seasonArtSource = (theme) =>
+  fs.readFileSync(
+    fileURLToPath(new URL(theme ? `./src/season-art/${theme}.css` : './src/season-art.css', import.meta.url)),
+    'utf8',
+  )
+
+// The themes that hang artwork. `simple` is the one that does not.
+const ART_THEMES = ['christmas', 'kenya', 'valentine', 'eid', 'easter', 'mothersday', 'sparkle']
 
 const seasonBoot = () => ({
   name: 'season-boot',
@@ -78,14 +91,22 @@ const seasonBoot = () => ({
       res.setHeader('Content-Type', 'application/javascript')
       res.end(seasonBootSource())
     })
-    server.middlewares.use('/season-art.css', (_req, res) => {
-      res.setHeader('Content-Type', 'text/css')
-      res.end(seasonArtSource())
+    // /season-art.css is the whole set (the preview pages use it);
+    // /season-art-<theme>.css is the one file a live page links, so a phone
+    // parses a fifth of the artwork instead of all of it.
+    server.middlewares.use((req, res, next) => {
+      const match = /^\/season-art(?:-([a-z]+))?\.css/.exec((req.url || '').split('?')[0])
+      if (!match || (match[1] && !ART_THEMES.includes(match[1]))) return next()
+      res.setHeader('Content-Type', 'text/css; charset=utf-8')
+      res.end(seasonArtSource(match[1]))
     })
   },
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'season-boot.js', source: seasonBootSource() })
     this.emitFile({ type: 'asset', fileName: 'season-art.css', source: seasonArtSource() })
+    for (const theme of ART_THEMES) {
+      this.emitFile({ type: 'asset', fileName: `season-art-${theme}.css`, source: seasonArtSource(theme) })
+    }
   },
 })
 
