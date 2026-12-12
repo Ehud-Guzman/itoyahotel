@@ -59,16 +59,18 @@ export default function BookingBar({ onBookNow }) {
       `}
     >
       {/* The handle that pushes the bar down: it costs no height of its own and
-          reads as a drawer, so the page behind it can be seen in full. */}
+          reads as a drawer, so the page behind it can be seen in full. It
+          breathes gold (index.css, .booking-handle) so guests notice both the
+          booking bar and the way to get it out of the way. */}
       <div className="flex justify-center">
         <button
           type="button"
           onClick={() => setBookingBarPushed(true)}
           aria-label="Push the booking bar down"
           title="Push the booking bar down"
-          className="flex h-6 w-16 items-center justify-center rounded-t-md border border-b-0 border-gold bg-white text-ink/60 shadow-[0_-3px_10px_rgba(0,0,0,0.10)] transition-colors duration-200 hover:bg-gold hover:text-white"
+          className="booking-handle flex h-6 w-16 items-center justify-center rounded-t-md border border-b-0 border-gold bg-white text-ink/60 shadow-[0_-3px_10px_rgba(0,0,0,0.10)] transition-colors duration-200 hover:bg-gold hover:text-white"
         >
-          <FiChevronDown size={14} aria-hidden="true" />
+          <FiChevronDown size={14} aria-hidden="true" className="booking-handle-chevron" />
         </button>
       </div>
 

@@ -87,6 +87,74 @@
   50% { transform: translateX(-50%) translateY(-8px); }
 }
 
+/* ── Booking bar handle ────────────────────────────────────────────────────
+   The little drawer tab that pushes the booking bar down. It has two jobs:
+   advertise the booking bar, and show the one control that gets the bar out
+   of the way. So once every 3.6s it flashes to the gold it turns on hover —
+   a short glow, then back to white — and its chevron dips with it, pointing
+   the way the button moves the bar. That is one flash every three and a half
+   seconds, well under the three a second WCAG 2.3.1 draws the line at, and it
+   stops on hover and keyboard focus so the hover fill is never fought: the
+   flash and the hover end in the same place, so the tab demonstrates its own
+   hover state.
+
+   Animated background and colour have to be spelled out in every keyframe —
+   an animation beats an ordinary declaration outright — hence the resting
+   white, ink/60 and shadow repeated at 0%, 68% and 100%. */
+.booking-handle {
+  animation: bookingHandleBlink 3.6s ease-in-out infinite;
+}
+
+.booking-handle-chevron {
+  animation: bookingHandleNudge 3.6s ease-in-out infinite;
+}
+
+@media (hover: hover) {
+  .booking-handle:hover {
+    animation: none;
+  }
+}
+
+.booking-handle:focus-visible {
+  animation: none;
+}
+
+@keyframes bookingHandleBlink {
+  0%, 68%, 100% {
+    background-color: #ffffff;
+    color: rgba(30, 30, 30, 0.60);
+    box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.10),
+                0 0 0 0 rgba(199, 165, 107, 0);
+  }
+  76% {
+    background-color: #C7A56B;
+    color: #ffffff;
+    box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.10),
+                0 0 0 4px rgba(199, 165, 107, 0.35),
+                0 0 16px 2px rgba(199, 165, 107, 0.30);
+  }
+  88% {
+    background-color: #ffffff;
+    color: rgba(30, 30, 30, 0.60);
+    box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.10),
+                0 0 0 1px rgba(199, 165, 107, 0.12);
+  }
+}
+
+@keyframes bookingHandleNudge {
+  0%, 68%, 100% { transform: translateY(0); }
+  76%           { transform: translateY(2px); }
+  88%           { transform: translateY(0); }
+}
+
+/* Anyone who asked their system to reduce motion gets the tab at rest. */
+@media (prefers-reduced-motion: reduce) {
+  .booking-handle,
+  .booking-handle-chevron {
+    animation: none;
+  }
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
