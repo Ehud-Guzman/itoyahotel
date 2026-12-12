@@ -35,7 +35,8 @@
 // number of holidays can share a theme.
 //
 // Preview out of season with  ?season=christmas  (optionally  &phase=newyear),
-// switch it off with  ?season=off . The choice lasts for the browser session.
+// switch it off with  ?season=off , go back to the day's real greeting with
+// ?season=today . All three last for the browser session only.
 
 // chrome = the colour the browser's own address bar takes while the theme is
 // on (the <meta name="theme-color"> the boot script swaps). Deep and muted on

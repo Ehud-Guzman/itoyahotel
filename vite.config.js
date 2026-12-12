@@ -25,6 +25,13 @@ const seasonBootSource = () => `(function () {
     var read = function (store, key) { try { return window[store].getItem(key); } catch (e) { return null; } };
     var q = new URLSearchParams(location.search);
     var asked = q.get("season");
+    // ?season=today drops a preview and shows the day's real greeting again.
+    // The preview lives in sessionStorage, so without this the tab would keep
+    // showing the occasion that was asked for until it is closed.
+    if (asked === "today") {
+      try { sessionStorage.removeItem("season-preview"); } catch (e) {}
+      asked = null;
+    }
     if (asked) {
       try { sessionStorage.setItem("season-preview", asked + (q.get("phase") ? ":" + q.get("phase") : "")); } catch (e) {}
     }
