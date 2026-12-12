@@ -2,6 +2,7 @@ import { LuBedDouble, LuUtensils, LuPartyPopper, LuArrowRight } from 'react-icon
 import { srcSet } from '../../lib/responsive'
 import { useSeason } from '../../lib/season'
 import { imgUrl, imgSrcSet } from '../../lib/sanity'
+import { stillShowing } from '../../data/seasons'
 
 // A season gets a real moment on the homepage, not just decoration: a warm
 // invitation to stay, dine or celebrate, pointing at sections the site already
@@ -9,8 +10,9 @@ import { imgUrl, imgSrcSet } from '../../lib/sanity'
 // off), so it adds nothing to the page the rest of the year.
 //
 // Which holiday it is only changes the palette (season.css, keyed on
-// data-theme) and whether a countdown makes sense — a holiday the hotel adds in
-// the Studio gets the same invitation without any new code.
+// data-theme), where a countdown makes sense, and which artwork is still in
+// date — a holiday the hotel adds in the Studio gets the same invitation
+// without any new code.
 
 const DAY = 86_400_000
 
@@ -23,6 +25,9 @@ function daysToChristmas(year) {
   return days >= 1 && days <= 60 ? days : null
 }
 
+// The three tiles are the site's own sections: rooms, dining and events. The
+// wording stays neutral on purpose — the same three are shown for Christmas,
+// Idd, Jamhuri and Valentine's, so nothing here may mention one of them.
 const TILES = [
   {
     icon: LuBedDouble,
@@ -34,35 +39,93 @@ const TILES = [
   {
     icon: LuUtensils,
     title: 'Dine together',
-    text: 'Share the season’s meals at our restaurant.',
+    text: 'Share a meal at our restaurant, in Busia town.',
     link: 'See dining',
     href: '#dining',
   },
   {
     icon: LuPartyPopper,
     title: 'Celebrate with us',
-    text: 'Halls and event spaces for family gatherings and year-end parties, with outside catering by Homeland Itoya Events.',
+    text: 'Halls and event spaces for family gatherings and celebrations, with outside catering by Homeland Itoya Events.',
     link: 'Plan a gathering',
     href: '#events',
   },
 ]
+
+// The posters a holiday brings. One sits beside the invitation; two to four sit
+// in a grid in the same column so every design is seen at once (a swipe row
+// left the second one half cut off at the edge of the section); five or more
+// move under the copy at the full width of the section, where a grid has room.
+function PosterWall({ posters, title, wide = false }) {
+  const grid =
+    posters.length === 1 ? 'grid-cols-1'
+    : wide ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+    : 'grid-cols-2'
+
+  const sizes =
+    wide ? '(min-width: 1024px) 19vw, (min-width: 640px) 32vw, 48vw'
+    : posters.length === 1 ? '(min-width: 1024px) 420px, 90vw'
+    : '(min-width: 1024px) 260px, 44vw'
+
+  return (
+    <ul
+      className={`grid w-full gap-3 ${grid} ${!wide && posters.length === 1 ? 'mx-auto max-w-[420px]' : ''}`}
+      aria-label={`${posters.length} poster${posters.length === 1 ? '' : 's'}`}
+    >
+      {posters.map((poster, index) => (
+        <li key={`${poster.src}-${index}`}>
+          <figure className="festive-poster h-full">
+            <a
+              href={poster.src}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <img
+                src={imgUrl(poster.src, 840)}
+                // A poster from the Studio is a Sanity CDN URL and gets its
+                // widths from there; one shipped with the site (see
+                // SEASON_COPY) gets them from `npm run images` instead.
+                srcSet={imgSrcSet(poster.src) || srcSet(poster.src)}
+                sizes={sizes}
+                alt={poster.alt || title}
+                loading="lazy"
+                className="mx-auto block max-h-[420px] w-auto max-w-full object-contain"
+              />
+            </a>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export default function FestiveSection({ onBookNow }) {
   const { active, copy, phase, year, theme } = useSeason()
   // copy.festive is null when the hotel unticked the invitation on the holiday.
   if (!active || !copy?.festive) return null
 
-  // The hotel can upload posters (shown beside the invitation) and any number
-  // of celebration photos (shown in a row under it). Both are optional: with no
-  // uploads the section looks exactly as it always has.
-  const posters = Array.isArray(copy.festive.posters) ? copy.festive.posters : []
-  const photos = Array.isArray(copy.festive.photos) ? copy.festive.photos : []
+  // The hotel can upload posters (shown beside the invitation, or in a grid
+  // across the section when there are many) and any number of celebration
+  // photos (shown in a row under it). Both are optional: with no uploads the
+  // section looks exactly as it always has.
+  //
+  // A picture may be dated (`until`): last year's menu is not this year's
+  // offer, so it drops out while the greeting stays. With every poster expired
+  // the section falls back to the hotel photo, exactly as if none was uploaded.
+  const posters = stillShowing(copy.festive.posters)
+  const photos = stillShowing(copy.festive.photos)
+  // Five or more posters are a set to leaf through, not a snapshot beside the
+  // copy: they take the full width of the section instead of the side column.
+  const posterWall = posters.length > 4
 
   const christmas = theme === 'christmas'
   const days = christmas && phase === 'greeting' ? daysToChristmas(year) : null
   const pill =
     days !== null ? `${days} ${days === 1 ? 'day' : 'days'} to Christmas`
     : christmas && phase === 'christmas' ? 'Merry Christmas'
+    : christmas && phase === 'boxing' ? 'Happy Boxing Day'
+    : christmas && phase === 'newyearseve' ? 'New Year’s Eve'
     : christmas && phase === 'newyear' ? `Happy New Year ${year + 1}`
     : null
 
@@ -89,7 +152,7 @@ export default function FestiveSection({ onBookNow }) {
       )}
 
       <div className="relative mx-auto max-w-7xl px-6 lg:px-10">
-        <div className={posters.length > 0 ? 'grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.72fr)] lg:items-center lg:gap-16' : ''}>
+        <div className={posters.length > 0 && !posterWall ? 'grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-14' : ''}>
           <div className="max-w-2xl">
             <p className="font-sans text-[11px] font-medium uppercase tracking-[0.3em] text-[var(--season-gold)]">
               {copy.festive.eyebrow}
@@ -121,52 +184,16 @@ export default function FestiveSection({ onBookNow }) {
             </div>
           </div>
 
-          {posters.length > 0 && (
-            <div className="mx-auto w-full max-w-[420px] lg:mx-0 lg:justify-self-end">
-              <ul
-                className={posters.length > 1 ? 'flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2' : ''}
-                aria-label={`${posters.length} poster${posters.length === 1 ? '' : 's'}`}
-              >
-                {posters.map((poster, index) => (
-                  <li
-                    key={`${poster.src}-${index}`}
-                    className={posters.length > 1 ? 'w-[86%] shrink-0 snap-center' : ''}
-                  >
-                    <figure className="festive-poster">
-                      <a
-                        href={poster.src}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                      >
-                        <img
-                          src={imgUrl(poster.src, 840)}
-                          // A poster from the Studio is a Sanity CDN URL and gets
-                          // its widths from there; one shipped with the site (see
-                          // SEASON_COPY) gets them from `npm run images` instead.
-                          srcSet={imgSrcSet(poster.src) || srcSet(poster.src)}
-                          sizes={
-                            posters.length > 1
-                              ? '(min-width: 1024px) 360px, 86vw'
-                              : '(min-width: 1024px) 420px, 90vw'
-                          }
-                          alt={poster.alt || copy.festive.title}
-                          loading="lazy"
-                          className="mx-auto max-h-[560px] w-auto max-w-full object-contain"
-                        />
-                      </a>
-                    </figure>
-                  </li>
-                ))}
-              </ul>
-              {posters.length > 1 && (
-                <p className="mt-3 text-center font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-white/60">
-                  Swipe or scroll for all {posters.length} posters
-                </p>
-              )}
-            </div>
+          {posters.length > 0 && !posterWall && (
+            <PosterWall posters={posters} title={copy.festive.title} />
           )}
         </div>
+
+        {posterWall && (
+          <div className="mt-10 lg:mt-12">
+            <PosterWall posters={posters} title={copy.festive.title} wide />
+          </div>
+        )}
 
         <ul className="mt-12 grid gap-4 md:grid-cols-3 lg:mt-16">
           {TILES.map(({ icon: Icon, title, text, link, href }) => (

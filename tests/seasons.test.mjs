@@ -299,6 +299,19 @@ test('the Jamhuri posters ship with the site, at every width the page asks for',
   }
 })
 
+test('posters are a grid at every count, never a sideways scroller', () => {
+  // A swipe row left the second design half cut off at the edge of the
+  // invitation, which is what the hotel saw on the day. Nothing in the section
+  // may scroll sideways, and five or more posters move to the full width.
+  const source = fs.readFileSync(
+    new URL('../src/components/season/FestiveSection.jsx', import.meta.url), 'utf8')
+  assert.ok(!/overflow-x-auto|snap-x|snap-mandatory/.test(source), 'posters must not scroll sideways')
+  assert.ok(!/Swipe or scroll/i.test(source), 'the swipe hint belonged to the row that is gone')
+  assert.ok(source.includes('grid w-full gap-3'), 'the wall is a grid at every count')
+  assert.ok(source.includes('const posterWall = posters.length > 4'), 'here is where a big set moves under the copy')
+  assert.ok(/function PosterWall\(/.test(source), 'one place builds the wall, beside the copy and under it')
+})
+
 test('the seasonal strip does not repeat the booking bar button on a desktop', () => {
   // BookingBar is lg-only, so from 1024px up it already offers the same call to
   // action; the strip keeps to its message there and stays the booking path on
