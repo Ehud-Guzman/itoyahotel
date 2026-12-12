@@ -73,7 +73,7 @@ export const siteSettings = {
           { title: 'Never show them', value: 'off' },
         ],
       },
-      description: 'Automatic shows the Christmas theme from 1 December to 5 January, and every holiday you add under "Holidays & Greetings" on its own dates. Choose "Never show them" to keep the website plain — the holidays you have added are kept either way.',
+      description: 'Automatic greets guests on every date in the website\'s own calendar — New Year, Valentine\'s, Women\'s Day, Idd, Easter, Labour Day, Mother\'s Day, Madaraka, Father\'s Day, Mazingira, Mashujaa, Diwali, Jamhuri, Christmas, Boxing Day and New Year\'s Eve — and on every holiday you add under "Holidays & Greetings". "Never show them" switches all of that off for a hotel that would rather stay plain all year; the holidays you added are kept either way.',
     },
 
   ],

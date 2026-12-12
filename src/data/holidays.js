@@ -8,23 +8,31 @@ import { SEASONS, SEASON_THEMES } from './seasons.js'
 // The holiday may also carry posters and a row of photos, uploaded in the
 // Studio; they ride on the invitation section's copy (copy.festive.posters /
 // copy.festive.photos) and are already Sanity CDN URLs by the time they get
-// here, so the component only has to render them.
+// here, so the component only has to render them. A picture may carry `until`
+// — the last day it may be shown — because a holiday repeats every year while
+// its artwork belongs to one year (see stillShowing in src/data/seasons.js).
 //
 // Pure on purpose (no Sanity client, no DOM, no React): the fetch lives in
 // src/lib/holidays.js and this half is unit-tested in tests/holidays.test.mjs.
 //
 // The Studio stores real dates (2026-12-20); the season engine works in MM-DD
 // so a holiday can wrap over New Year and can be left enabled year after year.
-// Holidays that move (Eid, Easter) need their dates updated each year — the
+// Holidays that move (Idd, Easter) need their dates updated each year — the
 // Studio says so on the field.
+//
+// The code also carries a calendar of its own (src/data/seasons.js: Christmas,
+// Boxing Day, New Year's Eve, Jamhuri, Mazingira, Mashujaa, Madaraka, Labour,
+// Easter, Idd, Diwali, Valentine's, Women's Day, Mother's and Father's Day), so
+// the site is decorated even if nobody visits the Studio. A holiday here with
+// the same slug replaces that entry outright.
 
 export const HOLIDAY_QUERY = `*[_type == "holiday" && coalesce(enabled, true) && defined(startDate) && defined(endDate)]
   | order(startDate asc) {
     _id, title, "slug": slug.current, startDate, endDate,
     theme, snow, icon, greeting, barText, barShort, barCta,
     festive { show, eyebrow, title, body },
-    "posters": posters[defined(image.asset)]{ "src": image.asset->url, alt },
-    "photos": photos[defined(image.asset)]{ "src": image.asset->url, alt }
+    "posters": posters[defined(image.asset)]{ "src": image.asset->url, alt, until },
+    "photos": photos[defined(image.asset)]{ "src": image.asset->url, alt, until }
   }`
 
 const DEFAULTS = {
@@ -34,12 +42,21 @@ const DEFAULTS = {
 
 const text = (value) => (typeof value === 'string' && value.trim() ? value.trim() : '')
 
-// One Studio image -> { src, alt }, or null when no file was uploaded. A
-// holiday with an empty picture slot must read as "no picture", not as a
+// "2026-12-13" and nothing else: the form stillShowing() compares against.
+const dateOnly = (value) => {
+  const match = /^\d{4}-\d{2}-\d{2}$/.exec(text(value))
+  return match ? match[0] : ''
+}
+
+// One Studio image -> { src, alt, until? }, or null when no file was uploaded.
+// A holiday with an empty picture slot must read as "no picture", not as a
 // broken image or a blank frame on the page.
 const picture = (value) => {
   const src = text(value?.src)
-  return src ? { src, alt: text(value?.alt) } : null
+  if (!src) return null
+  const picture = { src, alt: text(value?.alt) }
+  const until = dateOnly(value?.until)
+  return until ? { ...picture, until } : picture
 }
 
 // The posters and photos the hotel uploaded, in the order it arranged them.

@@ -45,7 +45,7 @@ const seasonBootSource = () => `(function () {
       // The mobile browser's own chrome (address bar) takes the season's colour too.
       var theme = document.querySelector('meta[name="theme-color"]');
       var themes = ${JSON.stringify(SEASON_THEMES)};
-      if (theme) theme.setAttribute("content", season.phase === "newyear" ? "#1f5a3d" : (themes[season.theme] || {}).chrome || "#8c5f2e");
+      if (theme) theme.setAttribute("content", (season.phase === "newyear" || season.phase === "newyearseve") ? "#1f5a3d" : (themes[season.theme] || {}).chrome || "#8c5f2e");
       // The festive artwork is its own file, fetched only for the Christmas look
       // (see src/season-art.css) — the other themes are colour and type only.
       if (season.theme === "christmas" && !document.getElementById("season-art")) {

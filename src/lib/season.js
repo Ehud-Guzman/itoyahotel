@@ -101,8 +101,12 @@ export function cacheSchedule(holidays) {
   }
 }
 
+// The last week of December turns pine green twice — on New Year's Eve and on
+// New Year's Day itself — instead of the season's burgundy.
+const PINE_GREEN_PHASES = ['newyear', 'newyearseve']
+
 export const chromeFor = (season) =>
-  season.theme === 'christmas' && season.phase === 'newyear'
+  season.theme === 'christmas' && PINE_GREEN_PHASES.includes(season.phase)
     ? '#1f5a3d'
     : SEASON_THEMES[season.theme]?.chrome || BRAND_CHROME
 

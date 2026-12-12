@@ -1,9 +1,12 @@
-import { LuArrowRight, LuCakeSlice, LuFlower2, LuGift, LuHeart, LuMoon, LuPartyPopper, LuSnowflake, LuSparkles, LuStar, LuTreePine, LuX } from 'react-icons/lu'
+import {
+  LuArrowRight, LuBaby, LuCakeSlice, LuEgg, LuFlag, LuFlower2, LuGem, LuGift, LuHardHat, LuHeart,
+  LuLeaf, LuMoon, LuPartyPopper, LuShield, LuSnowflake, LuSparkles, LuStar, LuTreePine, LuX,
+} from 'react-icons/lu'
 import { closeBar, setSnow, useSeason } from '../../lib/season'
 
-// The icons a holiday can use (the Studio offers the same list). Sparkles is
-// the fallback because it reads as "celebration" at 14px, where a tree reads as
-// a warning sign.
+// The icons a holiday can use (the Studio offers the same list, so the two must
+// stay in step). Sparkles is the fallback because it reads as "celebration" at
+// 14px, where a tree reads as a warning sign.
 const icons = {
   sparkles: LuSparkles,
   star: LuStar,
@@ -14,6 +17,13 @@ const icons = {
   flower: LuFlower2,
   heart: LuHeart,
   cake: LuCakeSlice,
+  flag: LuFlag,        // Jamhuri, Madaraka
+  shield: LuShield,    // Mashujaa
+  leaf: LuLeaf,        // Mazingira
+  hat: LuHardHat,      // Labour Day
+  egg: LuEgg,          // Easter
+  baby: LuBaby,        // a birth, a christening
+  gem: LuGem,          // an anniversary
 }
 
 // Slim festive strip at the top of the fixed header. It is always in the

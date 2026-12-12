@@ -76,6 +76,16 @@ html:not([data-season]) .season-bar {
   color: var(--season-gold);
 }
 
+/* The booking bar (BookingBar.jsx) is the desktop booking path and it shows the
+   same call to action as soon as the guest is scrolled past the hero, so on a
+   desktop the strip keeps to its message — two booking buttons on one screen is
+   one too many. On phones the bar never appears, so the link has to stay. */
+@media (min-width: 1024px) {
+  .season-bar .season-bar__cta {
+    display: none;
+  }
+}
+
 .season-bar__btn {
   display: inline-flex;
   align-items: center;
@@ -368,30 +378,36 @@ html[data-season="christmas"][data-season-phase="christmas"] .season-hero-greeti
     0 2px 22px rgb(40 8 12 / 0.85);
 }
 
-/* New Year: pine and gold instead of burgundy, so the site turns over with the
-   calendar. The garland stays — it is the season's signature — but the light
-   and the tint underneath it do not. */
-html[data-season="christmas"][data-season-phase="newyear"] {
+/* New Year's Eve and New Year's Day: pine and gold instead of burgundy, so the
+   site turns over with the calendar. The garland stays — it is the season's
+   signature — but the light and the tint underneath it do not. The eve has its
+   own greeting (31 December) and wears the same colours as the day after. */
+html[data-season="christmas"][data-season-phase="newyear"],
+html[data-season="christmas"][data-season-phase="newyearseve"] {
   --season-gold: #edd9a3;
   --season-bar-bg: linear-gradient(90deg, #123d28 0%, #1f5a3d 50%, #123d28 100%);
   --season-bar-line: rgb(230 200 135 / 0.45);
 }
 
-html[data-season="christmas"][data-season-phase="newyear"] ::selection {
+html[data-season="christmas"][data-season-phase="newyear"] ::selection,
+html[data-season="christmas"][data-season-phase="newyearseve"] ::selection {
   background: rgb(230 200 135 / 0.3);
 }
 
-html[data-season="christmas"][data-season-phase="newyear"] #home::after {
+html[data-season="christmas"][data-season-phase="newyear"] #home::after,
+html[data-season="christmas"][data-season-phase="newyearseve"] #home::after {
   background:
     radial-gradient(ellipse 80% 70% at 50% 45%, transparent 50%, rgb(18 61 40 / 0.34) 100%),
     linear-gradient(to bottom, rgb(230 200 135 / 0.14), transparent 30%);
 }
 
-html[data-season="christmas"][data-season-phase="newyear"] .season-hero-greeting {
+html[data-season="christmas"][data-season-phase="newyear"] .season-hero-greeting,
+html[data-season="christmas"][data-season-phase="newyearseve"] .season-hero-greeting {
   color: #f4e7c2;
 }
 
-html[data-season="christmas"][data-season-phase="newyear"] body::before {
+html[data-season="christmas"][data-season-phase="newyear"] body::before,
+html[data-season="christmas"][data-season-phase="newyearseve"] body::before {
   background:
     radial-gradient(ellipse 55% 100% at 12% 0%, rgb(230 200 135 / 0.09), transparent 70%),
     radial-gradient(ellipse 55% 100% at 88% 0%, rgb(31 90 61 / 0.08), transparent 70%);
@@ -436,7 +452,8 @@ html[data-season="christmas"] body::before {
 
 /* A holiday's posters (FestiveSection.jsx): a printed-poster frame in the
    theme's gold, so an uploaded design reads as part of the section instead of
-   a photo dropped on top of it. Several posters sit in a swipeable row. */
+   a photo dropped on top of it. Several posters sit in a grid, never a swipe
+   row: a row left the second design half cut off at the edge of the section. */
 .festive-poster {
   padding: 8px;
   border: 1px solid rgb(230 200 135 / 0.45);
@@ -716,3 +733,238 @@ html[data-season="sparkle"] #home::after {
     display: none;
   }
 }
+
+/* ---- Occasion themes ----------------------------------------------------
+   The palette each Kenyan occasion wears. A theme is keyed on data-season, not
+   on a holiday's name, so one block serves every holiday that shares an
+   occasion:
+
+     kenya       black, red and green      Jamhuri, Madaraka, Mashujaa, Mazingira
+     valentine   deep rose and blush        Valentine's Day
+     eid         emerald and gold           Idd-ul-Fitr, Idd-ul-Adha
+     easter      violet and pale shell      Good Friday to Easter Monday
+     mothersday  blush and blossom          Mother's Day
+     sparkle     gold and a small star      Women's Day, Father's Day, Diwali,
+                                            and any holiday the Studio adds
+
+   Each sets the accent (--season-gold, which the strip icon, the buttons, the
+   tile icons and the poster frame all take), the ink the accent button prints
+   in, the strip gradient, the wash the strip casts over the page, the hero
+   vignette, the ribbon in the Christmas garland's slot and the invitation
+   section. No images: --season-art is a single inline SVG, and the flag is a
+   gradient.
+*/
+
+html[data-season="kenya"],
+html[data-season="valentine"],
+html[data-season="eid"],
+html[data-season="easter"],
+html[data-season="mothersday"] {
+  --season-bar-line: rgb(255 255 255 / 0.3);
+}
+
+/* Jamhuri Day, Madaraka Day, Mashujaa Day, Labour Day. */
+html[data-season="kenya"] {
+  --season-gold: #f6ecd2;
+  --season-ink: #14110d;
+  --season-bar-bg: linear-gradient(90deg, #0d0d0d 0%, #7a1116 38%, #10381f 72%, #0d0d0d 100%);
+  --season-wash: rgb(16 56 31 / 0.10);
+  --season-vignette: rgb(13 13 13 / 0.28);
+}
+
+/* Valentine's Day. */
+html[data-season="valentine"] {
+  --season-gold: #fbd8e0;
+  --season-ink: #46101f;
+  --season-bar-bg: linear-gradient(90deg, #45091a 0%, #8c1636 50%, #45091a 100%);
+  --season-wash: rgb(140 22 54 / 0.10);
+  --season-vignette: rgb(69 9 26 / 0.26);
+  --season-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C11.6 20.7 3.6 15.4 2.4 11.4 1.4 7.4 3.6 4 7 4c2 0 3.7 1.1 5 3 1.3-1.9 3-3 5-3 3.4 0 5.6 3.4 4.6 7.4C20.4 15.4 12.4 20.7 12 21z' fill='%23f9dbe3'/%3E%3C/svg%3E");
+}
+
+/* Idd. */
+html[data-season="eid"] {
+  --season-gold: #eadfb4;
+  --season-ink: #0d2a20;
+  --season-bar-bg: linear-gradient(90deg, #08251c 0%, #0f4a38 50%, #08251c 100%);
+  --season-wash: rgb(15 74 56 / 0.10);
+  --season-vignette: rgb(8 37 28 / 0.28);
+  --season-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.9 6.1 6.7.9-4.9 4.7 1.2 6.6L12 17.6 6.1 20.7l1.2-6.6L2.4 9.4l6.7-.9z' fill='%23eadfb4'/%3E%3C/svg%3E");
+}
+
+/* Easter. */
+html[data-season="easter"] {
+  --season-gold: #f3e6f9;
+  --season-ink: #2a1740;
+  --season-bar-bg: linear-gradient(90deg, #2a1740 0%, #4b2c6b 50%, #2a1740 100%);
+  --season-wash: rgb(75 44 107 / 0.10);
+  --season-vignette: rgb(42 23 64 / 0.26);
+  --season-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='13' rx='6.4' ry='8.4' fill='%23efe0f7'/%3E%3C/svg%3E");
+}
+
+/* Mother's Day. */
+html[data-season="mothersday"] {
+  --season-gold: #f9dde6;
+  --season-ink: #451026;
+  --season-bar-bg: linear-gradient(90deg, #4a1226 0%, #7d3352 50%, #4a1226 100%);
+  --season-wash: rgb(125 51 82 / 0.10);
+  --season-vignette: rgb(74 18 38 / 0.26);
+  --season-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='%23f9d7e2'%3E%3Ccircle cx='12' cy='6.6' r='3.6'/%3E%3Ccircle cx='17.1' cy='10.3' r='3.6'/%3E%3Ccircle cx='15.2' cy='16.4' r='3.6'/%3E%3Ccircle cx='8.8' cy='16.4' r='3.6'/%3E%3Ccircle cx='6.9' cy='10.3' r='3.6'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.3' fill='%23fff6f9'/%3E%3C/svg%3E");
+}
+
+html[data-season="kenya"] ::selection       { background: rgb(187 0 0 / 0.2); }
+html[data-season="valentine"] ::selection   { background: rgb(140 22 54 / 0.2); }
+html[data-season="eid"] ::selection         { background: rgb(15 74 56 / 0.2); }
+html[data-season="easter"] ::selection      { background: rgb(75 44 107 / 0.2); }
+html[data-season="mothersday"] ::selection  { background: rgb(125 51 82 / 0.2); }
+
+/* The wash the strip casts over the top of the page... */
+html[data-season="kenya"] body::before,
+html[data-season="valentine"] body::before,
+html[data-season="eid"] body::before,
+html[data-season="easter"] body::before,
+html[data-season="mothersday"] body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 260px;
+  z-index: 30;
+  pointer-events: none;
+  background: radial-gradient(ellipse 60% 100% at 50% 0%, var(--season-wash), transparent 72%);
+}
+
+/* ...and the vignette over the hero photograph. */
+html[data-season="kenya"] #home::after,
+html[data-season="valentine"] #home::after,
+html[data-season="eid"] #home::after,
+html[data-season="easter"] #home::after,
+html[data-season="mothersday"] #home::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 45%, transparent 58%, var(--season-vignette) 100%),
+    linear-gradient(to bottom, var(--season-wash), transparent 30%);
+}
+
+/* The ribbon under the header and above the footer: the Christmas garland's
+   slot, reused. The national days fly the flag (a gradient); the other
+   occasions repeat their own motif (--season-art) in a quiet band. */
+html[data-season="kenya"] .season-garland,
+html[data-season="kenya"] .season-garland.season-garland--compact {
+  display: block;
+  height: 9px;
+  background-image: linear-gradient(to bottom, #0d0d0d 0 28%, #ffffff 28% 35%, #a5121a 35% 65%, #ffffff 65% 72%, #0f5c37 72% 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+html[data-season="valentine"] .season-garland,
+html[data-season="valentine"] .season-garland.season-garland--compact,
+html[data-season="eid"] .season-garland,
+html[data-season="eid"] .season-garland.season-garland--compact,
+html[data-season="easter"] .season-garland,
+html[data-season="easter"] .season-garland.season-garland--compact,
+html[data-season="mothersday"] .season-garland,
+html[data-season="mothersday"] .season-garland.season-garland--compact {
+  display: block;
+  height: 15px;
+  background-image: var(--season-art);
+  background-repeat: repeat-x;
+  background-position: 50% 50%;
+  background-size: 34px 15px;
+  opacity: 0.8;
+}
+
+/* Gold, for the celebrations that are not national days: International Women's
+   Day, Father's Day, Diwali, and anything the hotel adds with this look. A
+   small four-point star, so the band reads as celebration rather than as the
+   Christmas garland it shares its slot with. */
+html[data-season="sparkle"] {
+  --season-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M10 2.2c.8 3.6 2.4 5.2 6 6-3.6.8-5.2 2.4-6 6-.8-3.6-2.4-5.2-6-6 3.6-.8 5.2-2.4 6-6z' fill='%23eed6a2'/%3E%3C/svg%3E");
+}
+
+html[data-season="sparkle"] .season-garland,
+html[data-season="sparkle"] .season-garland.season-garland--compact {
+  display: block;
+  height: 13px;
+  background-image: var(--season-art);
+  background-repeat: repeat-x;
+  background-position: 50% 50%;
+  background-size: 30px 13px;
+  opacity: 0.75;
+}
+
+/* The garland's animated light layers belong to Christmas alone. */
+html[data-season="kenya"] .season-garland::before,
+html[data-season="kenya"] .season-garland::after,
+html[data-season="valentine"] .season-garland::before,
+html[data-season="valentine"] .season-garland::after,
+html[data-season="eid"] .season-garland::before,
+html[data-season="eid"] .season-garland::after,
+html[data-season="easter"] .season-garland::before,
+html[data-season="easter"] .season-garland::after,
+html[data-season="sparkle"] .season-garland::before,
+html[data-season="sparkle"] .season-garland::after,
+html[data-season="mothersday"] .season-garland::before,
+html[data-season="mothersday"] .season-garland::after {
+  display: none;
+}
+
+/* The invitation section takes the occasion's colour... */
+.festive-section[data-theme="kenya"] {
+  background-image: linear-gradient(135deg, #0d0d0d 0%, #1b1616 45%, #10381f 100%);
+}
+
+.festive-section[data-theme="valentine"] {
+  background-image: linear-gradient(135deg, #45091a 0%, #8c1636 55%, #a52a4c 100%);
+}
+
+.festive-section[data-theme="eid"] {
+  background-image: linear-gradient(135deg, #08251c 0%, #0f4a38 55%, #16624a 100%);
+}
+
+.festive-section[data-theme="easter"] {
+  background-image: linear-gradient(135deg, #2a1740 0%, #4b2c6b 55%, #2f5d46 100%);
+}
+
+.festive-section[data-theme="mothersday"] {
+  background-image: linear-gradient(135deg, #4a1226 0%, #7d3352 55%, #a2547a 100%);
+}
+
+/* ...with its motif faint enough in the corners to read as texture rather than
+   a sticker. (The Christmas section keeps its frosted flakes.) */
+.festive-section[data-theme="sparkle"]::before,
+.festive-section[data-theme="valentine"]::before,
+.festive-section[data-theme="eid"]::before,
+.festive-section[data-theme="easter"]::before,
+.festive-section[data-theme="mothersday"]::before {
+  background: var(--season-art) 92% 12% / 160px no-repeat, var(--season-art) 6% 88% / 100px no-repeat;
+  opacity: 0.09;
+}
+
+/* The flag, as a weave across the national days' invitation. */
+.festive-section[data-theme="kenya"]::before {
+  background: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 22px);
+  opacity: 1;
+}
+
+@media print {
+  html[data-season="kenya"] body::before,
+  html[data-season="valentine"] body::before,
+  html[data-season="eid"] body::before,
+  html[data-season="easter"] body::before,
+  html[data-season="mothersday"] body::before,
+  html[data-season="kenya"] #home::after,
+  html[data-season="valentine"] #home::after,
+  html[data-season="eid"] #home::after,
+  html[data-season="easter"] #home::after,
+  html[data-season="mothersday"] #home::after {
+    display: none;
+  }
+}
+

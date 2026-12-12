@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { holidayToSeason, seasonsFromDocs } from '../src/data/holidays.js'
-import { resolveSeason, SEASONS } from '../src/data/seasons.js'
+import { resolveSeason, stillShowing, SEASONS } from '../src/data/seasons.js'
 
 // The shape the Studio writes for one holiday (see studio/schemas/holiday.js).
 const doc = (over = {}) => ({
@@ -87,6 +87,29 @@ test('a holiday can carry several posters and photos for the invitation section'
     { src: 'https://cdn.sanity.io/images/p/p/flag.jpg', alt: 'Flag raising at the hotel' },
     { src: 'https://cdn.sanity.io/images/p/p/lunch.jpg', alt: 'Jamhuri Day lunch' },
   ])
+})
+
+test('a picture can say when it stops being shown', () => {
+  // A holiday repeats every year; the poster quoting this year's menu does not.
+  // `until` is the last day it may appear, and stillShowing() acts on it.
+  const { copy } = holidayToSeason(doc({
+    posters: [
+      { src: 'https://cdn.sanity.io/images/p/p/this-year.jpg', alt: 'This year', until: '2026-12-13' },
+      { src: 'https://cdn.sanity.io/images/p/p/evergreen.jpg', alt: 'Every year' },
+      { src: 'https://cdn.sanity.io/images/p/p/bad-date.jpg', alt: 'Bad date', until: 'next Christmas' },
+    ],
+  })).phases[0]
+
+  assert.equal(copy.festive.posters[0].until, '2026-12-13')
+  assert.equal('until' in copy.festive.posters[1], false, 'an undated picture is timeless')
+  assert.equal('until' in copy.festive.posters[2], false, 'a date the engine cannot read is dropped, not guessed')
+
+  // The day after it expires the greeting stays and the picture goes.
+  assert.equal(stillShowing(copy.festive.posters, new Date('2026-12-13T20:00:00')).length, 3)
+  assert.deepEqual(
+    stillShowing(copy.festive.posters, new Date('2026-12-14T09:00:00')).map((picture) => picture.alt),
+    ['Every year', 'Bad date'],
+  )
 })
 
 test('empty picture slots read as "none", never as a broken image', () => {

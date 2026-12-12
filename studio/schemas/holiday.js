@@ -1,8 +1,19 @@
-// A holiday the hotel greets guests for. One document each: Christmas, Eid,
+// A holiday the hotel greets guests for. One document each: Christmas, Idd,
 // Easter, Madaraka Day, Diwali, an anniversary — anything with dates and a line
 // of greeting. Add as many in a year as you like: the website shows a holiday
 // from its start date to its end date and is exactly as it always was in
 // between.
+//
+// A holiday repeats every year. Its dates are read as days of the year, so a
+// "12 December" holiday greets guests again next December without anyone
+// touching it — and the greeting, the strip and the invitation keep coming back
+// while the artwork does not: set "Last day to show this" on a poster or a
+// photo (below) and it retires itself while the greeting carries on.
+//
+// (The website also carries its own calendar — Christmas, Jamhuri, Madaraka,
+// Mashujaa, Labour Day, Easter, Idd, Valentine's, Mother's and Father's Day —
+// so nothing here is required for those days. A document below with the same
+// web address name replaces the built-in entry outright.)
 //
 // What a holiday changes on the site:
 //   - the strip at the top of the header (its wording, and a button to book)
@@ -10,12 +21,8 @@
 //   - the invitation section under the hero (unless switched off below)
 //   - the greeting above the Rooms and Dining headings, and in the footer
 //   - the colour of the browser address bar on a phone
+//   - the package of decoration the theme brings
 //   - the posters and photos in the invitation section, if any were uploaded
-//
-// `theme` picks how much decoration comes with it. "Christmas" is the full
-// artwork (garland, baubles and snow); "Celebration" is gold without artwork;
-// "Just a greeting" is the strip alone. Nothing else needs setting up — the
-// dates are the whole schedule.
 
 const ICONS = [
   { title: 'Sparkles (default)', value: 'sparkles' },
@@ -27,13 +34,38 @@ const ICONS = [
   { title: 'Flower',             value: 'flower' },
   { title: 'Heart',              value: 'heart' },
   { title: 'Cake',               value: 'cake' },
+  { title: 'Flag (national day)', value: 'flag' },
+  { title: 'Shield (heroes)',    value: 'shield' },
+  { title: 'Leaf (Mazingira)',   value: 'leaf' },
+  { title: 'Hard hat (labour)',  value: 'hat' },
+  { title: 'Egg (Easter)',       value: 'egg' },
+  { title: 'Baby',               value: 'baby' },
+  { title: 'Gem (anniversary)',  value: 'gem' },
 ]
 
+// The look of the day. Each one is a palette in src/season.css plus a ribbon
+// under the header; the name in front of the dash shows in the document list.
 const THEMES = [
-  { title: 'Christmas - garland, baubles and snow', value: 'christmas' },
-  { title: 'Celebration - gold, no artwork',        value: 'sparkle' },
-  { title: 'Just a greeting - the strip only',      value: 'simple' },
+  { title: 'Christmas - garland, baubles and snow',   value: 'christmas' },
+  { title: 'Kenyan national day - flag colours',      value: 'kenya' },
+  { title: 'Valentine’s - rose and hearts',           value: 'valentine' },
+  { title: 'Idd - emerald and gold stars',            value: 'eid' },
+  { title: 'Easter - violet and pale shell',          value: 'easter' },
+  { title: 'Mother’s Day - blush and blossom',        value: 'mothersday' },
+  { title: 'Celebration - gold, no artwork',          value: 'sparkle' },
+  { title: 'Just a greeting - the strip only',        value: 'simple' },
 ]
+
+const THEME_SHORT = {
+  christmas: 'Christmas',
+  kenya: 'Kenyan',
+  valentine: 'Valentine’s',
+  eid: 'Idd',
+  easter: 'Easter',
+  mothersday: 'Mother’s Day',
+  sparkle: 'Celebration',
+  simple: 'Greeting only',
+}
 
 // One image with its description, used by both picture lists below. The
 // description is required: it is what blind visitors hear instead of the image.
@@ -51,10 +83,18 @@ const picture = (name, title, label) => ({
       description: 'What it says or shows, e.g. "Jamhuri Day poster with the Kenyan flag". Blind visitors hear this.',
       validation: (Rule) => Rule.required().error('Please describe it — blind visitors hear this.'),
     },
+    {
+      name: 'until', title: 'Last day to show this picture', type: 'date',
+      description: 'Optional. For artwork that belongs to one year — a poster quoting this year’s menu, photos of this year’s party. After this day the holiday still greets guests, but this picture is put away. Leave blank for a picture that stays true every year.',
+    },
   ],
   preview: {
-    select: { title: 'alt', media: 'image' },
-    prepare: ({ title, media }) => ({ title: title || label, media }),
+    select: { title: 'alt', until: 'until', media: 'image' },
+    prepare: ({ title, until, media }) => ({
+      title: title || label,
+      subtitle: until ? `shown until ${until}` : undefined,
+      media,
+    }),
   },
 })
 
@@ -156,7 +196,7 @@ export const holiday = {
       name: 'theme', title: 'Decoration', type: 'string', fieldset: 'look',
       options: { layout: 'radio', list: THEMES },
       initialValue: 'sparkle',
-      description: 'Christmas suits December. The other two are neutral enough for Eid, Easter, national days and anniversaries.',
+      description: 'The look of the day: its colours, a ribbon under the header and its own invitation section. Christmas is the full artwork; the others are colour and motif; “Just a greeting” keeps it to the strip.',
     },
     {
       name: 'snow', title: 'Falling snow', type: 'boolean', fieldset: 'look',
@@ -165,9 +205,9 @@ export const holiday = {
       hidden: ({ parent }) => parent?.theme !== 'christmas',
     },
     {
-      name: 'slug', title: 'Web address name', type: 'slug', fieldset: 'look',
+      name: 'slug', title: 'Short name the website remembers', type: 'slug', fieldset: 'look',
       options: { source: 'title', maxLength: 40 },
-      description: 'Only used to remember which greeting a guest switched off, so they are not asked again. Press Generate.',
+      description: 'Press Generate and leave it as it comes. It remembers which greeting a guest switched off, and it is the name the website knows this holiday by. The only reason to change it is to take over one of the built-in greetings, where it has to match exactly (jamhuri, mashujaa, madaraka, mazingira, labour, easter, eid, diwali, valentine, womensday, mothersday, fathersday); "christmas" is not one to use, because it covers the whole December programme.',
     },
   ],
 
@@ -181,7 +221,7 @@ export const holiday = {
       title: title || 'Holiday',
       subtitle: [
         startDate ? `${startDate} → ${endDate || '…'}` : 'No dates yet',
-        theme === 'christmas' ? 'Christmas' : theme === 'simple' ? 'Greeting only' : 'Celebration',
+        THEME_SHORT[theme] || 'Celebration',
         enabled === false ? 'hidden' : '',
       ].filter(Boolean).join(' · '),
       media,
