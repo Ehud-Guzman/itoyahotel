@@ -8,6 +8,7 @@ const experiences = [
         <polyline points="9 22 9 12 15 12 15 22"/>
       </svg>
     ),
+    href: '#rooms',
     label: 'Accommodation',
     title: 'Comfortable Stays',
     description:
@@ -21,6 +22,7 @@ const experiences = [
         <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
       </svg>
     ),
+    href: '#conference',
     label: 'Events',
     title: 'Conference & Meetings',
     description:
@@ -34,6 +36,7 @@ const experiences = [
         <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
       </svg>
     ),
+    href: '#dining',
     label: 'Dining',
     title: 'Dining Experience',
     description:
@@ -46,6 +49,7 @@ const experiences = [
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78"/>
       </svg>
     ),
+    href: '#contact',
     label: 'Hospitality',
     title: 'Thoughtful Service',
     description:
@@ -71,7 +75,7 @@ export default function SignatureExperiences() {
           <div className="gold-divider mx-auto mb-8" />
 
           {/* Heading remains white */}
-          <h2 className="section-heading-light mb-4 text-2xl md:text-3xl text-white">
+          <h2 className="section-heading-light mb-4">
             Signature <em className="text-white not-italic">Experiences</em>
           </h2>
 
@@ -83,13 +87,17 @@ export default function SignatureExperiences() {
 
         {/* Cards */}
 
+        {/* Each card links to the section it describes: the strip used to
+            describe rooms, meetings, dining and service with nothing to tap,
+            so it read as decoration. */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-md overflow-hidden">
 
           {experiences.map((exp) => (
 
-            <div
+            <a
               key={exp.title}
-              className="group bg-primary p-6 hover:bg-primary-dark transition duration-300"
+              href={exp.href}
+              className="group block bg-primary p-6 hover:bg-primary-dark transition duration-300"
             >
 
               {/* Icon remains gold */}
@@ -111,9 +119,14 @@ export default function SignatureExperiences() {
               </p>
 
               {/* Underline remains gold */}
-              <div className="w-10 h-px bg-gold/50 group-hover:w-16 transition-all" />
+              <div className="flex items-center gap-2">
+                <span className="w-10 h-px bg-gold/50 group-hover:w-16 transition-all" />
+                <span className="font-sans text-[10px] uppercase tracking-[0.2em] text-white/0 group-hover:text-white/70 transition-colors duration-300">
+                  Explore
+                </span>
+              </div>
 
-            </div>
+            </a>
 
           ))}
 

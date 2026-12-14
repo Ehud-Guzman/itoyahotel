@@ -176,8 +176,11 @@ export default function FestiveSection({ onBookNow }) {
                 {copy.cta.label}
                 <LuArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
+              {/* Plain text, not a bordered chip: a boxed line next to a filled
+                  button reads as a second button that does nothing. */}
               {pill && (
-                <span className="inline-flex items-center border border-[var(--season-gold)] px-4 py-2 font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--season-gold)]">
+                <span className="inline-flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--season-gold)]">
+                  <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[var(--season-gold)]" />
                   {pill}
                 </span>
               )}

@@ -4,7 +4,6 @@
 import { useHotel } from '../lib/hotel'
 import { DEFAULT_ROOMS, PLANS, EXTRA_GUEST_FEE, formatMoney, rateFor } from '../lib/hotelData'
 import { HOTEL_POLICIES, policyText } from '../lib/hotelPolicies'
-import SeasonEyebrow from './season/SeasonEyebrow'
 
 const GUEST_TYPES = [
   { residency: 'local',         heading: 'Kenyan residents',       currency: 'KES', blurb: 'Shillings, per room, per night' },
@@ -23,13 +22,12 @@ export default function RatesSection({ onBookNow }) {
   const list = rooms?.length ? rooms : DEFAULT_ROOMS
 
   return (
-    <section id="rates" className="bg-white py-16 lg:py-24 scroll-mt-24 lg:scroll-mt-28">
+    <section id="rates" className="bg-white py-16 lg:py-24">
       <div className="max-w-7xl mx-auto px-6 lg:px-10">
 
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-14">
           <div>
-            <SeasonEyebrow className="mb-3" />
             <p className="section-label mb-4">Tariff</p>
             <div className="gold-divider mb-6" />
             <h2 className="section-heading">
@@ -45,37 +43,16 @@ export default function RatesSection({ onBookNow }) {
           </p>
         </div>
 
-        {/* Booking terms come first: they are what a guest is bound by, so they
-            sit above the prices rather than three screens below them. */}
-        <div className="mb-16">
-          <div className="flex items-center gap-5 mb-8">
-            <h3 className="font-sans text-[10px] uppercase tracking-[0.3em] text-primary whitespace-nowrap">Booking terms</h3>
-            <div className="flex-1 h-px bg-stone" />
-          </div>
-
-          <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-7">
-            {HOTEL_POLICIES.map((policy, i) => (
-              <li key={policy.title} className="flex gap-4">
-                <span className="font-serif text-sm text-gold-dark/80 pt-0.5 w-5 shrink-0 tabular-nums">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <div>
-                  <p className="font-sans text-[13px] font-medium text-ink mb-1">{policy.title}</p>
-                  <p className="font-sans font-light text-[12.5px] text-ink/70 leading-relaxed">
-                    {policyText(policy, settings)}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {/* The two rate tables */}
+        {/* The two rate tables come first: the prices are what a visitor came
+            for. The booking terms follow in one closed disclosure at the foot of
+            the section, so they are a tap away rather than a screen above. */}
         <div className="flex items-center gap-5 mb-8">
           <h3 className="font-sans text-[10px] uppercase tracking-[0.3em] text-primary whitespace-nowrap">The tariff</h3>
           <div className="flex-1 h-px bg-stone" />
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
+        {/* pr-10 on desktop keeps the last column of figures clear of the
+            floating chat button. */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 lg:pr-10">
           {GUEST_TYPES.map(({ residency, heading, currency, blurb }) => (
             <div key={residency}>
               <div className="flex items-baseline justify-between gap-4 border-b border-primary/70 pb-3">
@@ -166,6 +143,47 @@ export default function RatesSection({ onBookNow }) {
             the extra-person charge before you confirm.
           </p>
         </div>
+
+        {/* Booking terms — the rules a guest is bound by, one tap away from the
+            prices instead of ~700px of reading above them. Closed by default,
+            and a native <details> so it works without JavaScript and is
+            announced as a disclosure to screen readers. */}
+        <details className="group mt-16 border-t border-stone pt-8">
+          <summary className="flex cursor-pointer list-none items-center gap-5 [&::-webkit-details-marker]:hidden">
+            <h3 className="font-sans text-[10px] uppercase tracking-[0.3em] text-primary whitespace-nowrap">
+              Booking terms
+            </h3>
+            <span className="flex-1 h-px bg-stone" aria-hidden="true" />
+            <span className="flex items-center gap-2 font-sans text-[10px] uppercase tracking-[0.2em] text-primary whitespace-nowrap">
+              <span className="group-open:hidden">Read terms</span>
+              <span className="hidden group-open:inline">Hide terms</span>
+              <svg
+                width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"
+                aria-hidden="true"
+                className="transition-transform duration-200 group-open:rotate-180"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </span>
+          </summary>
+
+          <ol className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-7">
+            {HOTEL_POLICIES.map((policy, i) => (
+              <li key={policy.title} className="flex gap-4">
+                <span className="font-serif text-sm text-gold-dark/80 pt-0.5 w-5 shrink-0 tabular-nums">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <div>
+                  <p className="font-sans text-[13px] font-medium text-ink mb-1">{policy.title}</p>
+                  <p className="font-sans font-light text-[12.5px] text-ink/70 leading-relaxed">
+                    {policyText(policy, settings)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </details>
 
       </div>
     </section>

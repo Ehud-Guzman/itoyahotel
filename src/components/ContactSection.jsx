@@ -1,5 +1,5 @@
 /* Contact Section — reservations & enquiries */
-import { useState } from 'react'
+import { useState, cloneElement } from 'react'
 import { useHotel } from '../lib/hotel'
 import { telHref, waLink } from '../lib/hotelData'
 
@@ -17,12 +17,27 @@ const initialForm = {
   website_url: '', // honeypot — real visitors never see or fill this
 }
 
-function Field({ label, children }) {
+function Field({ label, error, children }) {
+  // The error is shown under the field as well as on it: the browser's own
+  // bubble disappears the moment anything else is touched and cannot be read by
+  // a screen reader, so the input gets aria-invalid and the message sits in the
+  // label beside it.
+  const field = error
+    ? cloneElement(children, {
+        'aria-invalid': true,
+        className: `${children.props.className} !border-red-400`,
+      })
+    : children
   return (
     <div>
       <label className="block">
         <span className="block font-sans text-[9px] uppercase tracking-[0.3em] text-ink/75 mb-2">{label}</span>
-        {children}
+        {field}
+        {error && (
+          <span className="mt-1.5 block font-sans text-[11px] normal-case tracking-normal text-red-600">
+            {error}
+          </span>
+        )}
       </label>
     </div>
   )
@@ -44,6 +59,7 @@ export default function ContactSection() {
   const [submitted, setSubmitted] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [errors, setErrors] = useState({})
 
   // A guest can't enquire about a stay that starts in the past, and check-out
   // has to be at least the night after check-in — the booking modal guards both.
@@ -53,7 +69,10 @@ export default function ContactSection() {
     : today
 
   const handleChange = (e) => {
-    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }))
+    const { name, value } = e.target
+    setFormData((prev) => ({ ...prev, [name]: value }))
+    // Clear this field's message as soon as the guest starts fixing it.
+    setErrors((prev) => (prev[name] ? { ...prev, [name]: undefined } : prev))
   }
 
   // Moving check-in past the chosen check-out clears it, rather than leaving an
@@ -65,10 +84,34 @@ export default function ContactSection() {
       checkin: value,
       checkout: prev.checkout && prev.checkout <= value ? '' : prev.checkout,
     }))
+    setErrors((prev) => (prev.checkin || prev.checkout ? { ...prev, checkin: undefined, checkout: undefined } : prev))
+  }
+
+  // Checked here rather than by the browser so the message can be shown under
+  // the field, in the page's own voice, and stay on screen while it is read.
+  const validate = (data) => {
+    const next = {}
+    if (!data.name.trim()) next.name = 'Please tell us who the enquiry is from.'
+    if (!data.email.trim()) next.email = 'We need an email address to reply to.'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email.trim()))
+      next.email = 'That email address looks incomplete — please check it.'
+    if (data.phone.trim() && data.phone.replace(/\D/g, '').length < 7)
+      next.phone = 'Please include the full number, with its area code.'
+    if (data.checkin && data.checkout && data.checkout <= data.checkin)
+      next.checkout = 'Check-out has to be at least the night after check-in.'
+    return next
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    const form = e.currentTarget
+    const found = validate(formData)
+    setErrors(found)
+    if (Object.keys(found).length) {
+      // Put the cursor in the first field that needs attention.
+      form.querySelector(`[name="${Object.keys(found)[0]}"]`)?.focus()
+      return
+    }
     setSending(true)
     setError('')
     try {
@@ -109,8 +152,9 @@ export default function ContactSection() {
         {/* Card */}
         <div className="overflow-hidden rounded-sm border border-stone shadow-sm grid grid-cols-1 lg:grid-cols-5">
 
-          {/* Left panel */}
-          <div className="lg:col-span-2 bg-primary p-10 lg:p-12 flex flex-col gap-10">
+          {/* Left panel — second on a phone, where the form is what the visitor
+              came for and the panel used to bury it a screen further down. */}
+          <div className="order-2 lg:order-none lg:col-span-2 bg-primary p-10 lg:p-12 flex flex-col gap-10">
 
             <div className="space-y-8">
               <p className="font-serif text-2xl text-white">Contact Information</p>
@@ -168,8 +212,8 @@ export default function ContactSection() {
 
           </div>
 
-          {/* Right — form or success */}
-          <div className="lg:col-span-3 bg-white p-10 lg:p-12">
+          {/* Right — form or success. First on a phone. */}
+          <div className="order-1 lg:order-none lg:col-span-3 bg-white p-10 lg:p-12">
 
             {submitted ? (
               <div className="h-full flex flex-col items-center justify-center text-center py-12">
@@ -193,7 +237,7 @@ export default function ContactSection() {
               <>
                 <h3 className="font-serif text-2xl text-ink mb-8">Send an Enquiry</h3>
 
-                <form onSubmit={handleSubmit} className="space-y-5">
+                <form onSubmit={handleSubmit} noValidate className="space-y-5">
 
                   {/* Honeypot — hidden from sighted and screen-reader users alike;
                       bots that auto-fill every field trip it.
@@ -211,7 +255,7 @@ export default function ContactSection() {
                   />
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <Field label="Full Name *">
+                    <Field label="Full Name *" error={errors.name}>
                       <input
                         type="text"
                         name="name"
@@ -223,7 +267,7 @@ export default function ContactSection() {
                         className={inputClass}
                       />
                     </Field>
-                    <Field label="Email Address *">
+                    <Field label="Email Address *" error={errors.email}>
                       <input
                         type="email"
                         name="email"
@@ -238,7 +282,7 @@ export default function ContactSection() {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <Field label="Phone Number">
+                    <Field label="Phone Number" error={errors.phone}>
                       <input
                         type="tel"
                         name="phone"
@@ -277,7 +321,7 @@ export default function ContactSection() {
                         className={inputClass}
                       />
                     </Field>
-                    <Field label="Check-out Date">
+                    <Field label="Check-out Date" error={errors.checkout}>
                       <input
                         type="date"
                         name="checkout"
@@ -329,6 +373,13 @@ export default function ContactSection() {
 
                   <p className="font-sans text-[10px] text-ink/75 text-center">
                     We respond within a few hours · No payment required at this stage
+                  </p>
+
+                  <p className="font-sans text-[10px] text-ink/55 text-center leading-relaxed">
+                    We use these details only to answer your enquiry.{' '}
+                    <a href="/privacy" className="underline decoration-ink/30 underline-offset-2 hover:text-primary hover:decoration-primary">
+                      Privacy Policy
+                    </a>
                   </p>
 
                 </form>

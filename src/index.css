@@ -8,6 +8,26 @@
     overflow-x: hidden;
   }
 
+  /* Every in-page link (#rooms, #dining, the nav, the footer, a shared URL with
+     a hash) lands with the section's top edge under the fixed header — 81px on
+     a phone with the season bar, 93px on desktop — so the section's name was
+     the first thing hidden. The offset covers the header plus a little air, and
+     is declared once for every section rather than per component. */
+  /* #mobile-kitchen is the one footer link whose target is a div (the second
+     row of Parking, not a section of its own), so it is named here and lands
+     the same way as the sections do. */
+  section[id],
+  #mobile-kitchen {
+    scroll-margin-top: 88px;
+  }
+
+  @media (min-width: 1024px) {
+    section[id],
+    #mobile-kitchen {
+      scroll-margin-top: 104px;
+    }
+  }
+
   body {
     @apply bg-cream text-ink font-sans antialiased;
     overflow-x: hidden;

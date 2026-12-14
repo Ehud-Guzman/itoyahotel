@@ -1,4 +1,5 @@
 import { srcSet } from '../lib/responsive'
+import { LuHandshake, LuBuilding2, LuGift } from 'react-icons/lu'
 
 export default function ReceptionSection() {
   return (
@@ -24,17 +25,18 @@ export default function ReceptionSection() {
           {/* Hero Image */}
           <div className="relative h-[320px] md:h-[420px] lg:h-[520px]">
             <img
-              src="/images/hero/itoya-dining.webp"
-              srcSet={srcSet('/images/hero/itoya-dining.webp')}
+              src="/images/reception/reception-1.webp"
+              srcSet={srcSet('/images/reception/reception-1.webp')}
               /* fixed-height cover banner: needed width = height × 16/9 per breakpoint */
               sizes="(min-width: 1024px) 926px, (min-width: 768px) 748px, 570px"
-              alt="Hotel Itoya Reception and Lobby"
+              alt="The reception desk at Hotel Itoya"
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               loading="lazy"
             />
-            {/* Gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-black/10 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/10 to-transparent" />
+            {/* Gradient overlay — a little heavier than it was: the type sits on
+                the photo, and a bright lobby washed the white text out. */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/20 to-transparent" />
           </div>
 
           {/* Floating Content Overlay */}
@@ -64,7 +66,7 @@ export default function ReceptionSection() {
           {/* Pillar 1: Check-in Experience */}
           <div className="bg-white rounded-xl p-6 lg:p-8 shadow-md shadow-black/5 border border-stone/100 hover:shadow-lg transition-shadow duration-300 group">
             <div className="w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center mb-4 group-hover:bg-gold/20 transition-colors">
-              <span className="text-xl">🤝</span>
+              <LuHandshake size={20} strokeWidth={1.5} aria-hidden="true" className="text-gold-dark" />
             </div>
             <h4 className="font-serif text-lg text-ink/90">Seamless Check‑in</h4>
             <p className="text-ink/70 text-sm mt-2 leading-relaxed">
@@ -76,7 +78,7 @@ export default function ReceptionSection() {
           {/* Pillar 2: Concierge Services */}
           <div className="bg-white rounded-xl p-6 lg:p-8 shadow-md shadow-black/5 border border-stone/100 hover:shadow-lg transition-shadow duration-300 group">
             <div className="w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center mb-4 group-hover:bg-gold/20 transition-colors">
-              <span className="text-xl">🏨</span>
+              <LuBuilding2 size={20} strokeWidth={1.5} aria-hidden="true" className="text-gold-dark" />
             </div>
             <h4 className="font-serif text-lg text-ink/90">Dedicated Concierge</h4>
             <p className="text-ink/70 text-sm mt-2 leading-relaxed">
@@ -88,7 +90,7 @@ export default function ReceptionSection() {
           {/* Pillar 3: Guest Services */}
           <div className="bg-white rounded-xl p-6 lg:p-8 shadow-md shadow-black/5 border border-stone/100 hover:shadow-lg transition-shadow duration-300 group">
             <div className="w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center mb-4 group-hover:bg-gold/20 transition-colors">
-              <span className="text-xl">🎁</span>
+              <LuGift size={20} strokeWidth={1.5} aria-hidden="true" className="text-gold-dark" />
             </div>
             <h4 className="font-serif text-lg text-ink/90">Personalised Services</h4>
             <p className="text-ink/70 text-sm mt-2 leading-relaxed">

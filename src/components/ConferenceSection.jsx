@@ -1,7 +1,7 @@
 /* Conference & Events — HIGH PRIORITY section, visually dominant */
 import { srcSet } from '../lib/responsive'
 import { useHotel } from '../lib/hotel'
-import { waLink } from '../lib/hotelData'
+import { waLink, telHref } from '../lib/hotelData'
 
 const venues = [
   {
@@ -111,10 +111,10 @@ export default function ConferenceSection() {
 
         {/* Venue cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {venues.map((venue, i) => (
+          {venues.map((venue) => (
             <div
               key={venue.title}
-              className={`group relative overflow-hidden ${i === 0 ? 'lg:col-span-1' : ''}`}
+              className="group relative overflow-hidden flex flex-col"
             >
               {/* Image */}
               <div className="aspect-[16/10] overflow-hidden img-placeholder relative">
@@ -134,8 +134,9 @@ export default function ConferenceSection() {
                 </div>
               </div>
 
-              {/* Card content */}
-              <div className="bg-white p-7 border border-stone border-t-0">
+              {/* Card content — a column so the enquiry link sits on the same
+                  line in all three cards however long the copy above it runs. */}
+              <div className="bg-white p-7 border border-stone border-t-0 flex flex-1 flex-col">
                 <h3 className="font-serif text-xl text-ink font-medium mb-3">{venue.title}</h3>
                 <p className="font-sans font-light text-ink/70 text-sm leading-relaxed mb-5">
                   {venue.description}
@@ -153,9 +154,13 @@ export default function ConferenceSection() {
 
                 <a
                   href="#contact"
-                  className="font-sans font-medium tracking-widest uppercase text-xs border border-primary text-primary py-3 px-6 inline-block hover:bg-primary hover:text-white transition-colors duration-200"
+                  className="self-start mt-auto inline-flex items-center gap-2 border-b border-primary/30 pb-1 font-sans text-[11px] font-medium uppercase tracking-[0.22em] text-primary transition-colors duration-200 hover:border-primary"
                 >
-                  Enquire Now
+                  Enquire about this space
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="4" y1="12" x2="19" y2="12" />
+                    <polyline points="12 5 19 12 12 19" />
+                  </svg>
                 </a>
               </div>
             </div>
@@ -172,21 +177,29 @@ export default function ConferenceSection() {
               Our events team will handle every detail. Tell us about your requirements.
             </p>
           </div>
+          {/* The header link already takes the visitor to the enquiry form, and
+              each card links there too — so the strip offers the two things a
+              form cannot: a message now, or a voice. */}
           <div className="flex gap-4 flex-shrink-0 flex-wrap justify-center md:justify-start">
-            <a href="#contact" className="bg-gold text-ink font-sans font-medium tracking-widest uppercase text-xs px-8 py-4 hover:bg-gold-dark transition-colors duration-200">
-              Plan Your Event
-            </a>
             <a
               href={waLink(settings)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 border border-white/30 text-white font-sans font-medium tracking-widest uppercase text-xs px-6 py-4 hover:border-white transition-colors duration-200"
+              className="inline-flex items-center gap-2 bg-gold px-8 py-4 font-sans font-medium tracking-widest uppercase text-xs text-ink hover:bg-gold-dark transition-colors duration-200"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
               </svg>
               WhatsApp
             </a>
+            {settings.phones?.[0] && (
+              <a
+                href={telHref(settings.phones[0])}
+                className="inline-flex items-center gap-2 border border-white/30 px-6 py-4 font-sans font-medium tracking-widest uppercase text-xs text-white hover:border-white transition-colors duration-200"
+              >
+                Call {settings.phones[0]}
+              </a>
+            )}
           </div>
         </div>
 

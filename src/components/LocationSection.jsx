@@ -54,8 +54,9 @@ export default function LocationSection() {
             />
           </div>
 
-          {/* Contact details + directions */}
-          <div className="lg:col-span-2 space-y-8">
+          {/* Contact details + directions. pr-10 on desktop keeps the right edge
+              of the times and links clear of the floating chat button. */}
+          <div className="lg:col-span-2 space-y-8 lg:pr-10">
 
             {/* Contact info */}
             <div>

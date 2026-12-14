@@ -22,7 +22,7 @@ const FALLBACK_SLIDES = HERO_SLIDES.map((src, i) => ({
   src, alt: `Hotel Itoya view ${i + 1}`, headline: '',
 }))
 
-export default function Hero() {
+export default function Hero({ onBookNow }) {
   const season = useSeason()
   const [isTransitioning, setIsTransitioning] = useState(false)
   const [welcomePhase,    setWelcomePhase]    = useState(false)
@@ -224,6 +224,27 @@ export default function Hero() {
             )}
           </div>
 
+        </div>
+      </div>
+
+      {/* The one thing a visitor should be able to do at any moment. The motto
+          fades out on desktop photo slides (and the Welcome overlay covers it
+          for a few seconds), so this row sits outside them and never leaves. */}
+      <div className="relative z-10 w-full px-6 pb-10 sm:pb-14">
+        <div className="mx-auto flex max-w-2xl flex-col items-center justify-center gap-x-8 gap-y-4 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => onBookNow?.()}
+            className="btn-primary w-full sm:w-auto"
+          >
+            Book Your Stay
+          </button>
+          <a
+            href="#rooms"
+            className="border-b border-white/30 pb-1.5 font-sans text-[10px] uppercase tracking-[0.28em] text-white/90 transition-colors duration-200 hover:border-gold-light hover:text-gold-light"
+          >
+            View Rooms
+          </a>
         </div>
       </div>
 

@@ -1466,10 +1466,10 @@ export default function ChatBot() {
           {/* Desktop — floating circle, lifts above booking bar when it's visible */}
           <button
             onClick={() => setIsOpen(true)}
-            className={`hidden lg:flex fixed ${atTop ? "bottom-28" : "bottom-6"} right-6 z-50 h-14 w-14 items-center justify-center rounded-full bg-gold text-white shadow-xl shadow-gold/30 transition-all duration-500 hover:scale-105 hover:shadow-2xl`}
+            className={`hidden lg:flex fixed ${atTop ? "bottom-28" : "bottom-5"} right-4 z-50 h-11 w-11 items-center justify-center rounded-full bg-gold text-white shadow-lg shadow-gold/30 transition-all duration-500 hover:scale-105 hover:shadow-2xl`}
             aria-label="Open chat"
           >
-            <FaComments size={22} />
+            <FaComments size={18} />
           </button>
 
           {/* Mobile — full bar at top, small circle when scrolled */}

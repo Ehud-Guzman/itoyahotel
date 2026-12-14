@@ -41,7 +41,7 @@ export default function ParkingSection() {
                 src={parkingImages[parkingIndex]}
                 srcSet={srcSet(parkingImages[parkingIndex])}
                 sizes="(min-width: 768px) 61vw, 122vw"
-                alt="Parking"
+                alt="Hotel Itoya's gated guest parking"
                 className="w-full h-full object-cover transition-opacity duration-300"
                 loading="lazy"
               />
@@ -51,12 +51,15 @@ export default function ParkingSection() {
               {parkingImages.map((src, idx) => (
                 <button
                   key={idx}
+                  type="button"
                   onClick={() => setParkingIndex(idx)}
+                  aria-label={`Show parking photo ${idx + 1} of ${parkingImages.length}`}
+                  aria-pressed={idx === parkingIndex}
                   className={`w-14 h-14 rounded-md overflow-hidden border-2 transition-all ${
                     idx === parkingIndex ? 'border-gold' : 'border-transparent'
                   }`}
                 >
-                  <img src={src} alt={`Thumb ${idx}`} className="w-full h-full object-cover" loading="lazy" width="56" height="56" />
+                  <img src={src} alt="" className="w-full h-full object-cover" loading="lazy" width="56" height="56" />
                 </button>
               ))}
             </div>
@@ -142,7 +145,7 @@ export default function ParkingSection() {
                 src={kitchenImages[kitchenIndex]}
                 srcSet={srcSet(kitchenImages[kitchenIndex])}
                 sizes="(min-width: 768px) 61vw, 122vw"
-                alt="Mobile kitchen"
+                alt="Hotel Itoya's mobile kitchen set up at an outdoor event"
                 className="w-full h-full object-cover transition-opacity duration-300"
                 loading="lazy"
               />
@@ -152,12 +155,15 @@ export default function ParkingSection() {
               {kitchenImages.map((src, idx) => (
                 <button
                   key={idx}
+                  type="button"
                   onClick={() => setKitchenIndex(idx)}
+                  aria-label={`Show mobile kitchen photo ${idx + 1} of ${kitchenImages.length}`}
+                  aria-pressed={idx === kitchenIndex}
                   className={`w-14 h-14 rounded-md overflow-hidden border-2 transition-all ${
                     idx === kitchenIndex ? 'border-gold' : 'border-transparent'
                   }`}
                 >
-                  <img src={kitchenThumbs[idx]} alt={`Thumb ${idx + 1}`} className="w-full h-full object-cover" loading="lazy" width="56" height="56" />
+                  <img src={kitchenThumbs[idx]} alt="" className="w-full h-full object-cover" loading="lazy" width="56" height="56" />
                 </button>
               ))}
             </div>

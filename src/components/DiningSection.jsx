@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useSanity, imgUrl } from '../lib/sanity'
 import { srcSet } from '../lib/responsive'
 import { useHotel } from '../lib/hotel'
-import SeasonEyebrow from './season/SeasonEyebrow'
+import { LuSunrise, LuUtensilsCrossed, LuBell, LuWine } from 'react-icons/lu'
 
 
 const MENU_QUERY = `*[_type == "menuItem" && available == true] | order(category asc, order asc) {
@@ -11,11 +11,14 @@ const MENU_QUERY = `*[_type == "menuItem" && available == true] | order(category
   "image": image.asset->url
 }`
 
+// Line icons rather than emoji: the emoji were rendered by the visitor's own
+// font, so they arrived in colour, in a different style on every phone, and
+// fought the serif-and-gold palette of the rest of the page.
 const highlights = [
-  { icon: '☀', label: 'Breakfast',      desc: 'Start your morning right with a hearty, freshly prepared spread.' },
-  { icon: '🍽', label: 'Lunch & Dinner', desc: 'À la carte dining with local and continental flavours.' },
-  { icon: '🛎', label: 'Room Service',   desc: 'In-room dining available for guests at any hour.' },
-  { icon: '🥂', label: 'Private Dining', desc: 'Exclusive table settings for special occasions.' },
+  { Icon: LuSunrise,         label: 'Breakfast',      desc: 'Start your morning right with a hearty, freshly prepared spread.' },
+  { Icon: LuUtensilsCrossed, label: 'Lunch & Dinner', desc: 'À la carte dining with local and continental flavours.' },
+  { Icon: LuBell,            label: 'Room Service',   desc: 'In-room dining available for guests at any hour.' },
+  { Icon: LuWine,            label: 'Private Dining', desc: 'Exclusive table settings for special occasions.' },
 ]
 
 const CATEGORY_ORDER = ['Breakfast', 'Lunch', 'Dinner', 'Drinks', 'Desserts']
@@ -45,7 +48,6 @@ export default function DiningSection() {
         {/* Header */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-end mb-16">
           <div>
-            <SeasonEyebrow className="mb-3" />
             <p className="section-label mb-4">Culinary Experience</p>
             <div className="gold-divider mb-8" />
             <h2 className="section-heading">
@@ -82,7 +84,7 @@ export default function DiningSection() {
               className="w-full h-full object-cover"
               loading="lazy"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
             <div className="absolute bottom-6 left-7">
               <p className="font-serif text-2xl text-white mb-1">The Restaurant</p>
               <p className="font-sans text-[10px] uppercase tracking-[0.3em] text-white/90">Open Daily · All Guests Welcome</p>
@@ -100,7 +102,7 @@ export default function DiningSection() {
                 className="w-full h-full object-cover"
                 loading="lazy"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
               <div className="absolute bottom-5 left-5 right-5">
                 <p className="font-serif text-xl text-white">Fresh, Local, Crafted</p>
                 <p className="font-sans text-xs text-white/90 mt-1 leading-relaxed">
@@ -136,7 +138,7 @@ export default function DiningSection() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {highlights.map((h) => (
             <div key={h.label} className="bg-white border border-stone/60 p-6 rounded-sm hover:border-gold/40 transition-colors duration-200">
-              <p className="text-2xl mb-3">{h.icon}</p>
+              <h.Icon size={22} strokeWidth={1.5} aria-hidden="true" className="mb-3 text-gold-dark" />
               <p className="font-serif text-lg text-ink mb-2">{h.label}</p>
               <p className="font-sans text-xs text-ink/70 leading-relaxed">{h.desc}</p>
             </div>
