@@ -17,9 +17,8 @@ const EVENTS_QUERY = `*[_type == "specialEvent" && active == true] | order(date 
 // any, these built-in photos are shown so the section never goes blank.
 const EVENT_GALLERY_QUERY = `*[_id == "homepagePhotos"][0]{ "images": eventGallery[].asset->url }`
 
-// The bento below is drawn for five photos: one tall on the left, four beside
-// it. Fewer than five is not a smaller version of it, it is one frame and a row
-// of empty cells, so a short Studio list is filled up from the built-in set.
+// The photo strip below is five equal tiles. Fewer than five leaves holes in
+// the row, so a short Studio list is filled up from the built-in set.
 const BENTO_SLOTS = 5
 
 const FALLBACK_EVENT_IMAGES = [
@@ -45,11 +44,26 @@ const CATEGORY_COLOURS = {
   Other:     'bg-white/20 text-white',
 }
 
+// Dates belong to the hotel (Africa/Nairobi). Formatting them in the visitor's
+// own timezone would show "24 December" to a guest in London, because a
+// date-only string parses as midnight UTC.
+const HOTEL_TIME_ZONE = 'Africa/Nairobi'
+
 function formatDate(dateStr) {
   if (!dateStr) return ''
   return new Date(dateStr).toLocaleDateString('en-KE', {
-    day: 'numeric', month: 'long', year: 'numeric',
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: HOTEL_TIME_ZONE,
   })
+}
+
+// The day and month on their own, for the oversized date beside the details.
+function dateParts(dateStr) {
+  if (!dateStr) return null
+  const d = new Date(dateStr)
+  return {
+    day: d.toLocaleDateString('en-KE', { day: '2-digit', timeZone: HOTEL_TIME_ZONE }),
+    monthYear: d.toLocaleDateString('en-KE', { month: 'short', year: 'numeric', timeZone: HOTEL_TIME_ZONE }),
+  }
 }
 
 export default function EventsSection() {
@@ -165,7 +179,7 @@ export default function EventsSection() {
               <div className="w-6 h-px bg-gold" />
               <p className="font-sans text-[10px] uppercase tracking-[0.35em] text-gold">Upcoming Events</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="divide-y divide-white/10 border border-white/10">
               {specialEvents.map((event) => {
                 // Every photo or poster the hotel added for this event. Events
                 // saved before the gallery existed carry a single `image`,
@@ -174,107 +188,119 @@ export default function EventsSection() {
                   .filter(Boolean)
                 const cover = gallery[0]
                 const many = gallery.length > 1
+                const when = dateParts(event.date)
 
                 return (
-                  <div
+                  <article
                     key={event._id}
-                    className={`relative w-full overflow-hidden rounded-sm group text-left ${many ? 'cursor-pointer' : 'cursor-default'}`}
+                    className={`group ${cover ? 'md:grid md:grid-cols-[minmax(0,340px)_1fr]' : ''}`}
                   >
-                    {/* The whole card opens the set when there is more than one photo */}
-                    {many && (
+                    {/* A posted flyer is artwork, not a background: contain it, never
+                        crop it to a card shape, so every word on it stays readable.
+                        Tapping it opens the poster at full size. */}
+                    {cover && (
                       <button
                         type="button"
                         onClick={() => setLightbox({ images: gallery, index: 0, title: event.title })}
-                        aria-label={`View all ${gallery.length} photos of ${event.title}`}
-                        className="absolute inset-0 z-20 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-[-2px]"
-                      />
-                    )}
-                    {/* Event photo — the cover of the set */}
-                    {cover ? (
-                      <img
-                        src={imgUrl(cover, 700, 440)}
-                        srcSet={imgSrcSet(cover) || srcSet(cover)}
-                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 94vw"
-                        alt={event.title}
-                        loading="lazy"
-                        className="w-full h-56 object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="w-full h-56 bg-white/5" />
-                    )}
-
-                    {/* Several photos: say so on the cover */}
-                    {many && (
-                      <span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 bg-black/60 px-2.5 py-1 font-sans text-[10px] uppercase tracking-[0.2em] text-white">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-                          <rect x="3" y="5" width="14" height="14" rx="1" />
-                          <path d="M7 5V3h14v14h-2" />
-                        </svg>
-                        {gallery.length} photos
-                      </span>
+                        aria-label={many ? `View all ${gallery.length} photos of ${event.title}` : `View the poster for ${event.title}`}
+                        className="relative block w-full bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold"
+                      >
+                        <img
+                          src={imgUrl(cover, 900)}
+                          srcSet={imgSrcSet(cover) || srcSet(cover)}
+                          sizes="(min-width: 768px) 340px, 100vw"
+                          alt={event.title}
+                          loading="lazy"
+                          className="mx-auto block h-auto max-h-[70vh] w-full object-contain md:max-h-[560px]"
+                        />
+                        {many && (
+                          <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 bg-black/70 px-2.5 py-1 font-sans text-[10px] uppercase tracking-[0.2em] text-white">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                              <rect x="3" y="5" width="14" height="14" rx="1" />
+                              <path d="M7 5V3h14v14h-2" />
+                            </svg>
+                            {gallery.length} photos
+                          </span>
+                        )}
+                      </button>
                     )}
 
-                    {/* Gradient overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                    {/* Details sit beside the artwork, on the dark ground, so they
+                        never fight the poster's own colours for legibility. */}
+                    <div className={`flex flex-col justify-center px-6 py-8 lg:px-10 lg:py-10 ${cover ? 'border-t border-white/10 md:border-l md:border-t-0' : ''}`}>
+                      <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
+                        <div className="max-w-xl">
+                          <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                            {event.category && (
+                              <span className={`inline-block rounded-sm px-2.5 py-0.5 text-[9px] uppercase tracking-[0.25em] ${CATEGORY_COLOURS[event.category] || 'bg-white/20 text-white'}`}>
+                                {event.category}
+                              </span>
+                            )}
+                            {event.date && (
+                              <p className="font-sans text-xs tracking-wide text-gold-light">
+                                {formatDate(event.date)}
+                              </p>
+                            )}
+                          </div>
+                          <h3 className="mb-3 font-serif text-2xl leading-snug text-white lg:text-3xl">
+                            {event.title}
+                          </h3>
+                          {event.description && (
+                            <p className="font-sans text-sm leading-relaxed text-white/70">
+                              {event.description}
+                            </p>
+                          )}
+                          {cover && (
+                            <button
+                              type="button"
+                              onClick={() => setLightbox({ images: gallery, index: 0, title: event.title })}
+                              className="mt-6 inline-flex items-center gap-2 self-start border border-white/20 px-5 py-3 font-sans text-[10px] uppercase tracking-[0.25em] text-white transition-colors duration-200 hover:border-gold hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                            >
+                              {many ? `View all ${gallery.length} photos` : 'View the full poster'}
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                                <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
 
-                    {/* Content */}
-                    <div className="absolute bottom-0 left-0 right-0 p-5">
-                      {event.category && (
-                        <span className={`inline-block px-2.5 py-0.5 text-[9px] uppercase tracking-[0.25em] rounded-sm mb-2.5 ${CATEGORY_COLOURS[event.category] || 'bg-white/20 text-white'}`}>
-                          {event.category}
-                        </span>
-                      )}
-                      <p className="font-serif text-lg text-white leading-snug mb-1.5">
-                        {event.title}
-                      </p>
-                      {event.date && (
-                        <p className="font-sans text-xs text-gold-light tracking-wide">
-                          {formatDate(event.date)}
-                        </p>
-                      )}
-                      {event.description && (
-                        <p className="font-sans text-xs text-white/90 leading-relaxed mt-2 line-clamp-2">
-                          {event.description}
-                        </p>
-                      )}
+                        {/* Oversized date fills the wide layout and gives the row
+                            an anchor; the full date is already read out above. */}
+                        {when && (
+                          <div aria-hidden="true" className="hidden shrink-0 border-l border-white/10 pl-8 text-right lg:block">
+                            <p className="font-serif text-7xl leading-none text-white/15">{when.day}</p>
+                            <p className="mt-3 font-sans text-[10px] uppercase tracking-[0.3em] text-gold">{when.monthYear}</p>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </article>
                 )
               })}
             </div>
           </div>
         )}
 
-        {/* Image bento grid — managed in Site Settings → Events Gallery Images */}
-        <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-[220px] gap-3 mb-12">
-
-          {/* First photo — full height left half */}
-          {bentoImages[0] && (
-            <div className="col-span-2 md:row-span-2 relative overflow-hidden rounded-sm img-placeholder group">
-              <img
-                src={imgUrl(bentoImages[0].src, 1200, 880)}
-                srcSet={imgSrcSet(bentoImages[0].src) || srcSet(bentoImages[0].src)}
-                sizes="(min-width: 768px) 64vw, 94vw"
-                alt={bentoImages[0].alt}
-                loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors duration-300" />
-            </div>
-          )}
-
-          {bentoImages.slice(1).map((img) => (
+        {/* Event photos — five equal tiles. The old layout gave the first photo a
+            giant half-page cell, which magnified whatever resolution it had; at an
+            equal tile it is sharp, and no photo is singled out as "the good one". */}
+        <div className="mb-6 flex items-center gap-4">
+          <div className="w-6 h-px bg-gold" />
+          <p className="font-sans text-[10px] uppercase tracking-[0.35em] text-gold">From Our Events</p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-12">
+          {bentoImages.map((img) => (
             <div
               key={img.src}
-              className="relative overflow-hidden rounded-sm img-placeholder group"
+              className="relative aspect-[4/3] overflow-hidden rounded-sm img-placeholder group"
             >
               <img
                 src={imgUrl(img.src, 700, 440)}
                 srcSet={imgSrcSet(img.src) || srcSet(img.src)}
-                sizes="(min-width: 768px) 33vw, 95vw"
+                sizes="(min-width: 1024px) 19vw, (min-width: 640px) 32vw, 48vw"
                 alt={img.alt}
                 loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors duration-300" />
             </div>
@@ -294,13 +320,13 @@ export default function EventsSection() {
 
       </div>
 
-      {/* Full-size viewer for an event with several photos or posters */}
+      {/* Full-size viewer for an event's photos or poster */}
       {lightbox && (
         <div
           ref={lightboxRef}
           role="dialog"
           aria-modal="true"
-          aria-label={`${lightbox.title} — photos`}
+          aria-label={lightbox.images.length > 1 ? `${lightbox.title} — photos` : `${lightbox.title} — poster`}
           tabIndex={-1}
           className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center outline-none"
           onClick={() => setLightbox(null)}
@@ -316,10 +342,12 @@ export default function EventsSection() {
             </svg>
           </button>
 
-          {/* Counter */}
-          <div className="absolute top-5 left-5 font-sans text-xs text-white/50 tracking-widest">
-            {lightbox.index + 1} / {lightbox.images.length}
-          </div>
+          {/* Counter — meaningless for a single poster */}
+          {lightbox.images.length > 1 && (
+            <div className="absolute top-5 left-5 font-sans text-xs text-white/50 tracking-widest">
+              {lightbox.index + 1} / {lightbox.images.length}
+            </div>
+          )}
 
           {/* Prev */}
           {lightbox.images.length > 1 && (
@@ -342,7 +370,7 @@ export default function EventsSection() {
             <img
               key={lightbox.index}
               src={imgUrl(lightbox.images[lightbox.index], 1600)}
-              alt={`${lightbox.title} — photo ${lightbox.index + 1}`}
+              alt={lightbox.images.length > 1 ? `${lightbox.title} — photo ${lightbox.index + 1}` : lightbox.title}
               className="w-full h-full object-contain max-h-[80vh]"
             />
             <p className="font-serif text-white/80 text-center mt-4 text-lg">

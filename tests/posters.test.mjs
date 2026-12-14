@@ -59,4 +59,8 @@ test('a special event can carry several photos, and the old single one still cou
   const section = fs.readFileSync(new URL('../src/components/EventsSection.jsx', import.meta.url), 'utf8')
   assert.match(section, /images\[\]\.asset->url/, 'the website asks for every photo')
   assert.match(section, /event\.images\?\.length \? event\.images/, 'the first photo is the cover')
+  assert.match(section, /imgUrl\(cover, 900\)/, 'the cover is fetched whole, not pre-cropped by the CDN')
+  assert.match(section, /className="mx-auto block h-auto max-h-\[70vh\] w-full object-contain md:max-h-\[560px\]"/, 'a posted flyer is shown whole, never cropped to a card shape')
+  assert.ok(!section.includes('row-span-2'), 'no giant bento cell is left to magnify a low-resolution photo')
+  assert.match(section, /lg:grid-cols-5/, 'the event photos are equal tiles')
 })

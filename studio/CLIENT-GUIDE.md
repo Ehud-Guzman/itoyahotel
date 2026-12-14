@@ -73,7 +73,7 @@ You cannot create a fifth room type or a second entry for the same room. The Stu
 | **Holidays & Greetings** | The holidays the website greets guests for, with their posters and photos. Described below. |
 | **Gallery Images** | Photos in the gallery. They appear first, ahead of the built-in ones. |
 | **Dining Menu** | Dishes and their prices. The menu on the website shows exactly what you add here. |
-| **Special Events** | Events and offers shown in the Events section. Each event can hold several photos or posters; the first is the cover and guests can open the rest full size. |
+| **Special Events** | Events and offers shown in the Events section. Each event can hold several photos or posters; the first is the cover, shown whole (the website never crops a flyer) beside the event details, and guests can open it — or the whole set — full size. |
 | **Testimonials** | Guest reviews. The section stays hidden until you add at least one. |
 
 ## Holidays & Greetings (third item in the left menu)
@@ -106,7 +106,7 @@ To stop everything, including any holiday you have added, choose **Never show th
 - Until you add any of your own, the photos the website was built with are shown, so the slideshow is never empty. From your first upload onward, your photos come first and the built-in ones fill whatever slots are left — so with 9 built-in photos, your 1st upload still shows all of them, and your 2nd upload drops the last built-in one. Delete a photo and it comes back.
 - **Description for screen readers** is required: blind visitors hear it, so describe what is in the photo ("Hotel lobby with armchairs").
 - **Caption over the photo** is optional — a short line of type shown on that photo. Leave it blank for none.
-- **Events Gallery Images** — the decorative photos in the Events section. Add, delete or drag to reorder; leave the list empty to keep the built-in photos.
+- **Events Gallery Images** — the photos in the Events section, shown as five equal tiles. Add, delete or drag to reorder; leave the list empty to keep the built-in photos.
 
 ---
 
@@ -126,7 +126,7 @@ To take a poster down early, delete it from the list (or set its **last day** to
 
 ### Special Events with several photos
 
-Each **Special Event** can now hold a whole set of photos or posters, not just one. Add them under **Event Photos & Posters** — you can drag several in at once. The first is the cover shown in the Events section, and guests tap the card to leaf through the rest full size.
+Each **Special Event** can now hold a whole set of photos or posters, not just one. Add them under **Event Photos & Posters** — you can drag several in at once. The first is the cover, shown beside the event details without being cropped, so every word on a poster stays readable. Guests tap the poster (or **View the full poster**) to open it full size; with several photos the card offers **View all N photos** and a full-size viewer with arrows.
 
 ---
 
