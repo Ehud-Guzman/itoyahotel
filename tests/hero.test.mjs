@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { HERO_SLIDES, HERO_SIZES, heroPreloadTag } from '../src/data/heroSlides.js'
+import { HERO_SLIDES, HERO_SIZES, HERO_MAX_WIDTH, heroPreloadTag } from '../src/data/heroSlides.js'
 import { mergeHeroSlides, MAX_HERO_SLIDES } from '../src/lib/heroSlides.js'
 import { buildSrcSet } from '../src/lib/srcset.js'
 
@@ -17,8 +17,17 @@ test('hero: every slide is a real file in the image manifest, at least 2560px wi
 
 test('hero: the preload names the first slide with the same srcset and sizes the <img> uses', () => {
   const tag = heroPreloadTag(variants)
-  assert.ok(tag.includes(`href="${HERO_SLIDES[0]}"`))
-  assert.ok(tag.includes(`imagesrcset="${buildSrcSet(HERO_SLIDES[0], variants)}"`))
+  const first = HERO_SLIDES[0]
+
+  // The fallback href is the largest file within HERO_MAX_WIDTH (2560w), not
+  // the 3840w original: that is the file the <img> would actually pick, and it
+  // is a real file on disk.
+  const capped = variants[first].widths.filter((w) => w <= HERO_MAX_WIDTH).pop()
+  const href = first.replace(/\.webp$/i, `-${capped}w.webp`)
+  assert.ok(tag.includes(`href="${href}"`))
+  assert.ok(fs.existsSync(new URL(`../public${href}`, import.meta.url)), `${href} is missing from public/`)
+
+  assert.ok(tag.includes(`imagesrcset="${buildSrcSet(first, variants, 'webp', HERO_MAX_WIDTH)}"`))
   assert.ok(tag.includes(`imagesizes="${HERO_SIZES}"`))
   assert.ok(tag.includes('fetchpriority="high"'))
 })

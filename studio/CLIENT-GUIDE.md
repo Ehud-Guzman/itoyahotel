@@ -69,10 +69,11 @@ You cannot create a fifth room type or a second entry for the same room. The Stu
 | Menu item | What it is |
 |---|---|
 | **Homepage Photos** | The slideshow at the top of the homepage, and the decorative photos in the Events section. Described below. |
+| **Daily Posters** | Pizza specials, offers and notices, shown in their own "What's On" section on the homepage. Described below. |
 | **Holidays & Greetings** | The holidays the website greets guests for, with their posters and photos. Described below. |
 | **Gallery Images** | Photos in the gallery. They appear first, ahead of the built-in ones. |
 | **Dining Menu** | Dishes and their prices. The menu on the website shows exactly what you add here. |
-| **Special Events** | Events and offers shown in the Events section. |
+| **Special Events** | Events and offers shown in the Events section. Each event can hold several photos or posters; the first is the cover and guests can open the rest full size. |
 | **Testimonials** | Guest reviews. The section stays hidden until you add at least one. |
 
 ## Holidays & Greetings (third item in the left menu)
@@ -106,6 +107,26 @@ To stop everything, including any holiday you have added, choose **Never show th
 - **Description for screen readers** is required: blind visitors hear it, so describe what is in the photo ("Hotel lobby with armchairs").
 - **Caption over the photo** is optional — a short line of type shown on that photo. Leave it blank for none.
 - **Events Gallery Images** — the decorative photos in the Events section. Add, delete or drag to reorder; leave the list empty to keep the built-in photos.
+
+---
+
+## Daily Posters
+
+A page for the posters you put up day to day — today's pizza, a weekend offer, a notice for guests. They appear on the homepage in their own **"What's On at Itoya"** section, right after Dining. Until you add at least one poster the section is not on the website at all, so it never sits there empty.
+
+To add one, open **Daily Posters** in the left menu and fill in:
+
+- **Poster picture** — the design itself. Add as many posters as you like and drag them into the order you want.
+- **Title under the poster** (optional) — a short label, e.g. "Pizza Friday". Leave it blank for a picture on its own.
+- **Description for screen readers** — required. Blind visitors hear this, so say what the poster offers: "Pizza poster — two for one every Friday".
+- **Last day to show this poster** (optional) — after this day the poster takes itself down, so a Friday special is gone on Saturday. Leave it blank for a poster that stays up.
+- **Where tapping it goes** (optional) — paste a full web link (your Instagram post, say) and tapping the poster opens that. Leave it blank and tapping opens the poster full size.
+
+To take a poster down early, delete it from the list (or set its **last day** to today) and press **Publish**. The website follows within a minute.
+
+### Special Events with several photos
+
+Each **Special Event** can now hold a whole set of photos or posters, not just one. Add them under **Event Photos & Posters** — you can drag several in at once. The first is the cover shown in the Events section, and guests tap the card to leaf through the rest full size.
 
 ---
 

@@ -7,7 +7,7 @@ const PROJECT_ID = 'okmatxt0'
 
 // Documents that exist exactly once and are edited in place: they can be edited
 // but not created a second time, deleted, unpublished or duplicated.
-const SINGLETONS = ['siteSettings', 'homepagePhotos']
+const SINGLETONS = ['siteSettings', 'homepagePhotos', 'dailyPosters']
 
 export default defineConfig({
   name:       'hotel-itoya',
@@ -45,6 +45,18 @@ export default defineConfig({
                   .schemaType('homepagePhotos')
                   .documentId('homepagePhotos')
                   .title('Homepage Photos'),
+              ),
+
+            // Daily Posters: pizza specials, offers and notices the hotel puts
+            // up day to day. A single page, like Homepage Photos.
+            S.listItem()
+              .title('Daily Posters')
+              .icon(() => '📌')
+              .child(
+                S.document()
+                  .schemaType('dailyPosters')
+                  .documentId('dailyPosters')
+                  .title('Daily Posters'),
               ),
 
             S.divider(),

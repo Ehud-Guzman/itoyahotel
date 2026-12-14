@@ -14,6 +14,7 @@ const SignatureExperiences = lazy(() => import('./components/SignatureExperience
 const RoomsPreview        = lazy(() => import('./components/RoomsPreview'))
 const RatesSection        = lazy(() => import('./components/RatesSection'))
 const DiningSection       = lazy(() => import('./components/DiningSection'))
+const DailyPosters        = lazy(() => import('./components/DailyPosters'))
 const ConferenceSection   = lazy(() => import('./components/ConferenceSection'))
 const EventsSection       = lazy(() => import('./components/EventsSection'))
 const LocationSection     = lazy(() => import('./components/LocationSection'))
@@ -168,6 +169,7 @@ export default function App() {
             <Section><RoomsPreview onBookRoom={openBooking} /></Section>
             <Section><RatesSection onBookNow={() => openBooking()} /></Section>
             <Section><DiningSection /></Section>
+            <Section><DailyPosters /></Section>
             <Section><ConferenceSection /></Section>
             <Section><EventsSection /></Section>
             <Section><SignatureExperiences /></Section>

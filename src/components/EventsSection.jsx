@@ -1,12 +1,15 @@
 /* Events & Homeland Itoya — with upcoming special events from Sanity CMS */
+import { useEffect, useState } from 'react'
 import { useSanity, useSanityObject, imgUrl, imgSrcSet } from '../lib/sanity'
 import { srcSet } from '../lib/responsive'
 import { useHotel } from '../lib/hotel'
 import { waLink } from '../lib/hotelData'
+import { useFocusTrap } from '../lib/useFocusTrap'
 
 const EVENTS_QUERY = `*[_type == "specialEvent" && active == true] | order(date asc) {
   _id, title, date, description, category,
-  "image": image.asset->url
+  "image": image.asset->url,
+  "images": images[].asset->url
 }`
 
 // The decorative bento photos live in Studio → Homepage Photos → Events Gallery
@@ -52,6 +55,30 @@ function formatDate(dateStr) {
 export default function EventsSection() {
   const { settings } = useHotel()
   const { data: specialEvents } = useSanity(EVENTS_QUERY, null)
+
+  // An event can carry several photos or posters now. The viewer shows the
+  // full set; an event saved with the old single photo opens it on its own.
+  const [lightbox, setLightbox] = useState(null) // { images, index, title }
+  const lightboxRef = useFocusTrap(Boolean(lightbox))
+
+  useEffect(() => {
+    if (!lightbox) return
+    document.body.style.overflow = 'hidden'
+    const onKey = (e) => {
+      if (e.key === 'Escape') setLightbox(null)
+      if (e.key === 'ArrowLeft') {
+        setLightbox((lb) => lb && { ...lb, index: (lb.index - 1 + lb.images.length) % lb.images.length })
+      }
+      if (e.key === 'ArrowRight') {
+        setLightbox((lb) => lb && { ...lb, index: (lb.index + 1) % lb.images.length })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [lightbox])
 
   // Bento photos from the Studio (Site Settings → Events Gallery Images), or
   // the built-in set when the hotel has not uploaded any yet.
@@ -139,49 +166,81 @@ export default function EventsSection() {
               <p className="font-sans text-[10px] uppercase tracking-[0.35em] text-gold">Upcoming Events</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {specialEvents.map((event) => (
-                <div
-                  key={event._id}
-                  className="relative overflow-hidden rounded-sm group cursor-default"
-                >
-                  {/* Event photo */}
-                  {event.image ? (
-                    <img
-                      src={imgUrl(event.image, 700, 440)}
-                      alt={event.title}
-                      loading="lazy"
-                      className="w-full h-56 object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="w-full h-56 bg-white/5" />
-                  )}
+              {specialEvents.map((event) => {
+                // Every photo or poster the hotel added for this event. Events
+                // saved before the gallery existed carry a single `image`,
+                // which still counts, so nothing disappears.
+                const gallery = (event.images?.length ? event.images : (event.image ? [event.image] : []))
+                  .filter(Boolean)
+                const cover = gallery[0]
+                const many = gallery.length > 1
 
-                  {/* Gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                return (
+                  <div
+                    key={event._id}
+                    className={`relative w-full overflow-hidden rounded-sm group text-left ${many ? 'cursor-pointer' : 'cursor-default'}`}
+                  >
+                    {/* The whole card opens the set when there is more than one photo */}
+                    {many && (
+                      <button
+                        type="button"
+                        onClick={() => setLightbox({ images: gallery, index: 0, title: event.title })}
+                        aria-label={`View all ${gallery.length} photos of ${event.title}`}
+                        className="absolute inset-0 z-20 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-[-2px]"
+                      />
+                    )}
+                    {/* Event photo — the cover of the set */}
+                    {cover ? (
+                      <img
+                        src={imgUrl(cover, 700, 440)}
+                        srcSet={imgSrcSet(cover) || srcSet(cover)}
+                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 94vw"
+                        alt={event.title}
+                        loading="lazy"
+                        className="w-full h-56 object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="w-full h-56 bg-white/5" />
+                    )}
 
-                  {/* Content */}
-                  <div className="absolute bottom-0 left-0 right-0 p-5">
-                    {event.category && (
-                      <span className={`inline-block px-2.5 py-0.5 text-[9px] uppercase tracking-[0.25em] rounded-sm mb-2.5 ${CATEGORY_COLOURS[event.category] || 'bg-white/20 text-white'}`}>
-                        {event.category}
+                    {/* Several photos: say so on the cover */}
+                    {many && (
+                      <span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 bg-black/60 px-2.5 py-1 font-sans text-[10px] uppercase tracking-[0.2em] text-white">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                          <rect x="3" y="5" width="14" height="14" rx="1" />
+                          <path d="M7 5V3h14v14h-2" />
+                        </svg>
+                        {gallery.length} photos
                       </span>
                     )}
-                    <p className="font-serif text-lg text-white leading-snug mb-1.5">
-                      {event.title}
-                    </p>
-                    {event.date && (
-                      <p className="font-sans text-xs text-gold-light tracking-wide">
-                        {formatDate(event.date)}
+
+                    {/* Gradient overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+
+                    {/* Content */}
+                    <div className="absolute bottom-0 left-0 right-0 p-5">
+                      {event.category && (
+                        <span className={`inline-block px-2.5 py-0.5 text-[9px] uppercase tracking-[0.25em] rounded-sm mb-2.5 ${CATEGORY_COLOURS[event.category] || 'bg-white/20 text-white'}`}>
+                          {event.category}
+                        </span>
+                      )}
+                      <p className="font-serif text-lg text-white leading-snug mb-1.5">
+                        {event.title}
                       </p>
-                    )}
-                    {event.description && (
-                      <p className="font-sans text-xs text-white/90 leading-relaxed mt-2 line-clamp-2">
-                        {event.description}
-                      </p>
-                    )}
+                      {event.date && (
+                        <p className="font-sans text-xs text-gold-light tracking-wide">
+                          {formatDate(event.date)}
+                        </p>
+                      )}
+                      {event.description && (
+                        <p className="font-sans text-xs text-white/90 leading-relaxed mt-2 line-clamp-2">
+                          {event.description}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         )}
@@ -234,6 +293,80 @@ export default function EventsSection() {
         </div>
 
       </div>
+
+      {/* Full-size viewer for an event with several photos or posters */}
+      {lightbox && (
+        <div
+          ref={lightboxRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${lightbox.title} — photos`}
+          tabIndex={-1}
+          className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center outline-none"
+          onClick={() => setLightbox(null)}
+        >
+          {/* Close */}
+          <button
+            onClick={() => setLightbox(null)}
+            aria-label="Close"
+            className="absolute top-5 right-5 z-10 w-10 h-10 flex items-center justify-center border border-white/20 text-white/70 hover:text-white hover:border-white transition-colors duration-200"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+              <path d="M1 1l12 12M13 1L1 12" />
+            </svg>
+          </button>
+
+          {/* Counter */}
+          <div className="absolute top-5 left-5 font-sans text-xs text-white/50 tracking-widest">
+            {lightbox.index + 1} / {lightbox.images.length}
+          </div>
+
+          {/* Prev */}
+          {lightbox.images.length > 1 && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setLightbox((lb) => lb && { ...lb, index: (lb.index - 1 + lb.images.length) % lb.images.length })
+              }}
+              aria-label="Previous"
+              className="absolute left-4 md:left-8 w-11 h-11 flex items-center justify-center border border-white/20 text-white/70 hover:text-white hover:border-white transition-colors duration-200 z-10"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+          )}
+
+          {/* Image */}
+          <div className="max-w-5xl max-h-[85vh] mx-16 md:mx-24 w-full" onClick={(e) => e.stopPropagation()}>
+            <img
+              key={lightbox.index}
+              src={imgUrl(lightbox.images[lightbox.index], 1600)}
+              alt={`${lightbox.title} — photo ${lightbox.index + 1}`}
+              className="w-full h-full object-contain max-h-[80vh]"
+            />
+            <p className="font-serif text-white/80 text-center mt-4 text-lg">
+              {lightbox.title}
+            </p>
+          </div>
+
+          {/* Next */}
+          {lightbox.images.length > 1 && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setLightbox((lb) => lb && { ...lb, index: (lb.index + 1) % lb.images.length })
+              }}
+              aria-label="Next"
+              className="absolute right-4 md:right-8 w-11 h-11 flex items-center justify-center border border-white/20 text-white/70 hover:text-white hover:border-white transition-colors duration-200 z-10"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
     </section>
   )
 }

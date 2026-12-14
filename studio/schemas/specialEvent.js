@@ -39,11 +39,29 @@ export const specialEvent = {
       },
     },
     {
-      name:       'image',
-      title:      'Event Photo',
-      type:       'image',
-      options:    { hotspot: true },
-      validation: (Rule) => Rule.required().error('An event photo is required.'),
+      name:        'images',
+      title:       'Event Photos & Posters',
+      type:        'array',
+      of:          [{ type: 'image', options: { hotspot: true } }],
+      description: 'Add as many photos or posters as you like — you can drag several in at once. The first is the cover shown in the Events section; guests can open the whole set full size.',
+      // At least one picture is still required, but it may live here or in the
+      // old single-photo field below, so an event saved before the gallery
+      // existed does not suddenly fail validation.
+      validation: (Rule) => Rule.custom((images, { document }) =>
+        document?.image || (Array.isArray(images) && images.length > 0)
+          ? true
+          : 'Add at least one photo or poster.'),
+    },
+    // The old single-photo field. Kept, hidden, so events saved before the
+    // gallery existed still show their photo on the website until the hotel
+    // moves it into the list above.
+    {
+      name:     'image',
+      title:    'Event Photo (old single photo)',
+      type:     'image',
+      options:  { hotspot: true },
+      hidden:   true,
+      readOnly: false,
     },
     {
       name:         'active',
@@ -57,13 +75,14 @@ export const specialEvent = {
     select: {
       title:    'title',
       subtitle: 'date',
-      media:    'image',
+      media:    'images.0',
+      legacy:   'image',
     },
-    prepare({ title, subtitle, media }) {
+    prepare({ title, subtitle, media, legacy }) {
       const formatted = subtitle
         ? new Date(subtitle).toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' })
         : 'Date not set'
-      return { title, subtitle: formatted, media }
+      return { title, subtitle: formatted, media: media || legacy }
     },
   },
   orderings: [
