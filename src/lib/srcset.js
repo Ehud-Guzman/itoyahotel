@@ -5,12 +5,17 @@
 //
 //   variants: { [webPath]: { w, h, widths: [...] } }
 //   ext:      the file family to build: "webp" (the default) or "avif"
-export function buildSrcSet(src, variants, ext = 'webp') {
+//   maxWidth: never offer a file wider than this. The full-resolution base is
+//             only appended when it is within the cap, so a full-bleed image on
+//             a high-DPR phone can't quietly download a multi-hundred-kB
+//             original (the full-screen hero used to at 3840w). Infinity keeps
+//             the old behaviour.
+export function buildSrcSet(src, variants, ext = 'webp', maxWidth = Infinity) {
   const meta = variants[src]
   if (!meta || meta.widths.length === 0) return undefined
   const stem = src.replace(/\.webp$/i, '')
-  return [
-    ...meta.widths.map((w) => `${stem}-${w}w.${ext} ${w}w`),
-    `${stem}.${ext} ${meta.w}w`,
-  ].join(', ')
+  const widths = meta.widths.filter((w) => w <= maxWidth)
+  const entries = widths.map((w) => `${stem}-${w}w.${ext} ${w}w`)
+  if (meta.w <= maxWidth) entries.push(`${stem}.${ext} ${meta.w}w`)
+  return entries.length ? entries.join(', ') : undefined
 }

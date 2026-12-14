@@ -7,7 +7,11 @@ import { buildSrcSet } from './srcset'
  * Returns undefined for unknown paths (e.g. Sanity CDN URLs or images with
  * no smaller variants), so callers can pass any src safely — the browser
  * then just uses the plain src attribute.
+ *
+ * `maxWidth` caps the largest candidate (see buildSrcSet); pass it for
+ * full-bleed images whose `sizes` would otherwise make a HiDPI screen pick
+ * the full-resolution original.
  */
-export function srcSet(src) {
-  return buildSrcSet(src, variants)
+export function srcSet(src, maxWidth) {
+  return buildSrcSet(src, variants, 'webp', maxWidth)
 }

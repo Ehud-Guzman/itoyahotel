@@ -9,6 +9,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#8c5f2e" />
 
+    <!-- Preload of the FIRST built-in hero photo (the largest thing on screen), written at
+         build time from src/data/heroSlides.js. It is what the slideshow shows until the hotel
+         adds photos in the Studio (Site Settings → Homepage photos), which then lead.
+         It is placed before the season-boot script below on purpose: a synchronous external
+         <script> blocks the parser, so anything after it in <head> is not even discovered
+         until that script has downloaded and run — a whole round trip before the LCP image
+         could start. Being first in line lets the photo download straight away. -->
+    <!--hero-preload-->
+
     <!-- Festive-season switch: must run before first paint (see vite.config.js). A no-op outside the season. -->
     <script src="/season-boot.js"></script>
     <link rel="canonical" href="https://hotelitoya.co.ke/" />
@@ -109,11 +118,6 @@
       ]
     }
     </script>
-
-    <!-- Preload of the FIRST built-in hero photo (the largest thing on screen), written at
-         build time from src/data/heroSlides.js. It is what the slideshow shows until the hotel
-         adds photos in the Studio (Site Settings → Homepage photos), which then lead. -->
-    <!--hero-preload-->
 
     <!-- Sanity CMS API — queries fire right after hydration -->
     <link rel="preconnect" href="https://okmatxt0.apicdn.sanity.io" crossorigin />

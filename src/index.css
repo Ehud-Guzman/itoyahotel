@@ -18,6 +18,21 @@
     -moz-osx-font-smoothing: grayscale;
   }
 }
+@layer utilities {
+  /* The homepage is one very long page. Without this, inserting all the
+     below-the-fold sections at once makes the browser lay out the entire page
+     in a single enormous task — on a throttled phone that is seconds of blocked
+     main thread (a big Total Blocking Time) even though none of it is on screen.
+     `content-visibility: auto` lets the browser skip a section's layout and
+     paint until it scrolls near the viewport, so the work is paid in small
+     pieces as the visitor actually reaches each section. The intrinsic-size
+     estimate keeps the scrollbar and anchor positions stable until then. */
+  .section-cv {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1000px;
+  }
+}
+
 
 @layer components {
   /* Button variants */

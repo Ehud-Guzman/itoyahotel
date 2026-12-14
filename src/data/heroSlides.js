@@ -34,12 +34,27 @@ export const HERO_SLIDES = [
 // them on the sharpest available file.
 export const HERO_SIZES = '(orientation: portrait) 178vh, 100vw'
 
+// On a HiDPI phone that `sizes` resolves to a very large device-pixel width, so
+// left uncapped the browser picks the full-resolution base (the 3840w original,
+// ~874 kB for the first slide) — most of the LCP. 2560w is the same ceiling the
+// Studio's own slides already use (imgSrcSet caps there too), it still resolves
+// to ~1.75x the CSS width on a phone (visually sharp), and it is a third of the
+// bytes. Photos are object-cover'd, so the extra width was mostly cropped away.
+export const HERO_MAX_WIDTH = 2560
+
 /** The <link rel="preload"> tag for the first slide, built from the image manifest. */
 export function heroPreloadTag(variants) {
   const first = HERO_SLIDES[0]
-  const set = buildSrcSet(first, variants)
+  const set = buildSrcSet(first, variants, 'webp', HERO_MAX_WIDTH)
+  // Fallback for engines that ignore imagesrcset: point them at the largest
+  // file within the cap rather than the full-resolution original.
+  const meta = variants[first]
+  const capped = meta ? meta.widths.filter((w) => w <= HERO_MAX_WIDTH) : []
+  const href = capped.length
+    ? first.replace(/\.webp$/i, `-${capped[capped.length - 1]}w.webp`)
+    : first
   return (
-    `<link rel="preload" as="image" href="${first}"` +
+    `<link rel="preload" as="image" href="${href}"` +
     (set ? ` imagesrcset="${set}" imagesizes="${HERO_SIZES}"` : '') +
     ` fetchpriority="high" />`
   )

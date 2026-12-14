@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { srcSet } from '../lib/responsive'
 import { useSeason } from '../lib/season'
 import { useSanityObject, imgUrl, imgSrcSet } from '../lib/sanity'
-import { HERO_SLIDES, HERO_SIZES } from '../data/heroSlides'
+import { HERO_SLIDES, HERO_SIZES, HERO_MAX_WIDTH } from '../data/heroSlides'
 import { mergeHeroSlides } from '../lib/heroSlides'
 
 // Hero photos live in Site Settings → Homepage photos, as an array: the Studio
@@ -140,7 +140,7 @@ export default function Hero() {
           <img
             key={slide.src}
             src={imgUrl(slide.src, 1920)}
-            srcSet={imgSrcSet(slide.src) || srcSet(slide.src)}
+            srcSet={imgSrcSet(slide.src) || srcSet(slide.src, HERO_MAX_WIDTH)}
             sizes={HERO_SIZES}
             alt={slide.alt}
             className={`absolute inset-0 w-full h-full object-cover object-center transform-gpu transition duration-[1400ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
