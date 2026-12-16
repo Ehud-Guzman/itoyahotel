@@ -1,5 +1,6 @@
 /* Gallery — filterable grid with lightbox, powered by Sanity CMS */
 import { useState, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { useSanity, imgUrl, imgSrcSet } from '../lib/sanity'
 import { srcSet } from '../lib/responsive'
 import { useFocusTrap } from '../lib/useFocusTrap'
@@ -191,8 +192,11 @@ export default function GallerySection() {
 
       </div>
 
-      {/* Lightbox */}
-      {lightbox !== null && (
+      {/* Lightbox. Portalled to <body>: this section sits inside a
+          content-visibility wrapper (.section-cv), which becomes the container
+          for position:fixed children — inside the section the overlay was the
+          height of the section instead of the screen. */}
+      {lightbox !== null && createPortal(
         <div
           ref={lightboxRef}
           role="dialog"
@@ -252,7 +256,8 @@ export default function GallerySection() {
               <polyline points="9 18 15 12 9 6" />
             </svg>
           </button>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   )

@@ -1,5 +1,6 @@
 /* Events & Homeland Itoya — with upcoming special events from Sanity CMS */
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useSanity, useSanityObject, imgUrl, imgSrcSet } from '../lib/sanity'
 import { srcSet } from '../lib/responsive'
 import { useHotel } from '../lib/hotel'
@@ -72,27 +73,93 @@ export default function EventsSection() {
 
   // An event can carry several photos or posters now. The viewer shows the
   // full set; an event saved with the old single photo opens it on its own.
-  const [lightbox, setLightbox] = useState(null) // { images, index, title }
-  const lightboxRef = useFocusTrap(Boolean(lightbox))
+  const [lightbox, setLightbox] = useState(null) // { images, index, event }
+  const isOpen = Boolean(lightbox)
+  const lightboxRef = useFocusTrap(isOpen)
 
+  // One step either way through the open set — the arrow keys, the arrow
+  // buttons and a swipe all come through here.
+  const step = useCallback((delta) => {
+    setLightbox((lb) => {
+      if (!lb || lb.images.length < 2) return lb
+      const count = lb.images.length
+      return { ...lb, index: (lb.index + delta + count) % count }
+    })
+  }, [])
+
+  // The viewer opens from a thumbnail-sized preview, so the poster it shows is
+  // a much bigger file. Pull the rest of the set down while the guest is still
+  // reading this one — a step should not mean watching a blank screen.
   useEffect(() => {
     if (!lightbox) return
+    const { images, index } = lightbox
+    const count = images.length
+    const wanted = count <= 6
+      ? images.map((_, i) => i)
+      : [index, (index + 1) % count, (index - 1 + count) % count]
+    wanted.forEach((i) => {
+      const src = images[i]
+      if (!src) return
+      const pre = new Image()
+      pre.src = imgUrl(src, 1600)
+    })
+  }, [lightbox])
+
+  useEffect(() => {
+    if (!isOpen) return
     document.body.style.overflow = 'hidden'
     const onKey = (e) => {
       if (e.key === 'Escape') setLightbox(null)
-      if (e.key === 'ArrowLeft') {
-        setLightbox((lb) => lb && { ...lb, index: (lb.index - 1 + lb.images.length) % lb.images.length })
-      }
-      if (e.key === 'ArrowRight') {
-        setLightbox((lb) => lb && { ...lb, index: (lb.index + 1) % lb.images.length })
-      }
+      if (e.key === 'ArrowLeft') step(-1)
+      if (e.key === 'ArrowRight') step(1)
     }
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
     }
-  }, [lightbox])
+  }, [isOpen, step])
+
+  // On a phone the set is one image at a time, so a horizontal swipe across
+  // the artwork is the same step as the arrows.
+  const touchX = useRef(null)
+  const swiped = useRef(false)
+  const onTouchStart = (e) => {
+    touchX.current = e.touches[0].clientX
+    swiped.current = false
+  }
+  const onTouchEnd = (e) => {
+    if (touchX.current === null) return
+    const dx = e.changedTouches[0].clientX - touchX.current
+    touchX.current = null
+    if (Math.abs(dx) > 48) {
+      swiped.current = true
+      step(dx < 0 ? 1 : -1)
+    }
+  }
+
+  // A click on the black around the poster closes the viewer; a click on the
+  // poster itself does not. Measured rather than target-based: the image fills
+  // its box with object-contain, so the element's rectangle is the whole stage
+  // and the artwork is the rectangle it is drawn into, centred.
+  const posterRef = useRef(null)
+  const onStageClick = (e) => {
+    // The dialog itself closes on any click that reaches it, so the stage
+    // always stops the bubble and decides for itself.
+    e.stopPropagation()
+    if (swiped.current) { swiped.current = false; return }
+    const img = posterRef.current
+    const r = img?.getBoundingClientRect()
+    if (r && img.naturalWidth && img.naturalHeight) {
+      const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight)
+      const w = img.naturalWidth * scale
+      const h = img.naturalHeight * scale
+      const left = r.left + (r.width - w) / 2
+      const top = r.top + (r.height - h) / 2
+      if (e.clientX >= left && e.clientX <= left + w && e.clientY >= top && e.clientY <= top + h) return
+    }
+    setLightbox(null)
+  }
 
   // Bento photos from the Studio (Site Settings → Events Gallery Images), or
   // the built-in set when the hotel has not uploaded any yet.
@@ -201,7 +268,7 @@ export default function EventsSection() {
                     {cover && (
                       <button
                         type="button"
-                        onClick={() => setLightbox({ images: gallery, index: 0, title: event.title })}
+                        onClick={() => setLightbox({ images: gallery, index: 0, event })}
                         aria-label={many ? `View all ${gallery.length} photos of ${event.title}` : `View the poster for ${event.title}`}
                         className="relative block w-full bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold"
                       >
@@ -253,7 +320,7 @@ export default function EventsSection() {
                           {cover && (
                             <button
                               type="button"
-                              onClick={() => setLightbox({ images: gallery, index: 0, title: event.title })}
+                              onClick={() => setLightbox({ images: gallery, index: 0, event })}
                               className="mt-6 inline-flex items-center gap-2 self-start border border-white/20 px-5 py-3 font-sans text-[10px] uppercase tracking-[0.25em] text-white transition-colors duration-200 hover:border-gold hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                             >
                               {many ? `View all ${gallery.length} photos` : 'View the full poster'}
@@ -320,80 +387,172 @@ export default function EventsSection() {
 
       </div>
 
-      {/* Full-size viewer for an event's photos or poster */}
-      {lightbox && (
+      {/* Full-size viewer for an event's photos or poster.
+          Portalled to <body> on purpose: every section sits inside a
+          content-visibility wrapper (App.jsx → .section-cv), and that wrapper
+          is a containing block for position:fixed children. Inside the section
+          "fixed inset-0" was therefore the size of the section — up to a couple
+          of screens tall — so the overlay sat off-centre and left the header
+          and most of the page uncovered. On <body> it is the screen, always. */}
+      {lightbox && createPortal(
         <div
           ref={lightboxRef}
           role="dialog"
           aria-modal="true"
-          aria-label={lightbox.images.length > 1 ? `${lightbox.title} — photos` : `${lightbox.title} — poster`}
+          aria-label={lightbox.images.length > 1 ? `${lightbox.event.title} — photos` : `${lightbox.event.title} — poster`}
           tabIndex={-1}
-          className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center outline-none"
+          className="fixed inset-0 z-[100] flex flex-col bg-black/95 outline-none"
           onClick={() => setLightbox(null)}
         >
-          {/* Close */}
-          <button
-            onClick={() => setLightbox(null)}
-            aria-label="Close"
-            className="absolute top-5 right-5 z-10 w-10 h-10 flex items-center justify-center border border-white/20 text-white/70 hover:text-white hover:border-white transition-colors duration-200"
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-              <path d="M1 1l12 12M13 1L1 12" />
-            </svg>
-          </button>
-
-          {/* Counter — meaningless for a single poster */}
-          {lightbox.images.length > 1 && (
-            <div className="absolute top-5 left-5 font-sans text-xs text-white/50 tracking-widest">
-              {lightbox.index + 1} / {lightbox.images.length}
+          {/* Bar across the top: counter and title on the left, Close on the
+              right. Everything that is not the artwork lives up here or in the
+              column beside it, so the poster can take the rest of the screen
+              instead of floating in the middle of a black one. */}
+          <div className="flex shrink-0 items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <div
+              className="flex min-w-0 items-baseline gap-3 sm:gap-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <p className="shrink-0 font-sans text-[10px] uppercase tracking-[0.3em] text-gold">
+                {lightbox.images.length > 1 ? `${lightbox.index + 1} / ${lightbox.images.length}` : 'Poster'}
+              </p>
+              {/* A phone has no column beside the artwork, so the title rides
+                  along in the bar there. */}
+              <p className="truncate font-serif text-base text-white/85 lg:hidden">{lightbox.event.title}</p>
             </div>
-          )}
 
-          {/* Prev */}
-          {lightbox.images.length > 1 && (
             <button
-              onClick={(e) => {
-                e.stopPropagation()
-                setLightbox((lb) => lb && { ...lb, index: (lb.index - 1 + lb.images.length) % lb.images.length })
-              }}
-              aria-label="Previous"
-              className="absolute left-4 md:left-8 w-11 h-11 flex items-center justify-center border border-white/20 text-white/70 hover:text-white hover:border-white transition-colors duration-200 z-10"
+              type="button"
+              onClick={() => setLightbox(null)}
+              aria-label="Close"
+              className="flex h-11 w-11 shrink-0 items-center justify-center border border-white/25 text-white/80 transition-colors duration-200 hover:border-white hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="15 18 9 12 15 6" />
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <path d="M1 1l12 12M13 1L1 12" />
               </svg>
             </button>
-          )}
-
-          {/* Image */}
-          <div className="max-w-5xl max-h-[85vh] mx-16 md:mx-24 w-full" onClick={(e) => e.stopPropagation()}>
-            <img
-              key={lightbox.index}
-              src={imgUrl(lightbox.images[lightbox.index], 1600)}
-              alt={lightbox.images.length > 1 ? `${lightbox.title} — photo ${lightbox.index + 1}` : lightbox.title}
-              className="w-full h-full object-contain max-h-[80vh]"
-            />
-            <p className="font-serif text-white/80 text-center mt-4 text-lg">
-              {lightbox.title}
-            </p>
           </div>
+          {/* Artwork beside details */}
+          <div className="flex min-h-0 flex-1">
 
-          {/* Next */}
-          {lightbox.images.length > 1 && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                setLightbox((lb) => lb && { ...lb, index: (lb.index + 1) % lb.images.length })
-              }}
-              aria-label="Next"
-              className="absolute right-4 md:right-8 w-11 h-11 flex items-center justify-center border border-white/20 text-white/70 hover:text-white hover:border-white transition-colors duration-200 z-10"
+            {/* The artwork column: the poster as tall and as wide as the screen
+                allows, never cropped and no longer squeezed in between wide
+                margins. Tapping the black around it closes the viewer. */}
+            <div
+              className="flex min-h-0 min-w-0 flex-1 flex-col"
+              onTouchStart={onTouchStart}
+              onTouchEnd={onTouchEnd}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </button>
-          )}
-        </div>
+              <div
+                className="relative flex min-h-0 flex-1 items-center justify-center px-3 py-2 sm:px-6 sm:py-4"
+                onClick={onStageClick}
+              >
+                <img
+                  key={lightbox.index}
+                  ref={posterRef}
+                  src={imgUrl(lightbox.images[lightbox.index], 1600)}
+                  srcSet={imgSrcSet(lightbox.images[lightbox.index]) || srcSet(lightbox.images[lightbox.index])}
+                  sizes="(min-width: 1024px) 62vw, 96vw"
+                  alt={lightbox.images.length > 1 ? `${lightbox.event.title} — photo ${lightbox.index + 1}` : lightbox.event.title}
+                  className="block h-full w-full object-contain"
+                />
+
+                {/* Arrows sit on the artwork's edges, dark enough to read over
+                    any poster, and only exist when there is somewhere to go. */}
+                {lightbox.images.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); step(-1) }}
+                      aria-label="Previous"
+                      className="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white/85 backdrop-blur-sm transition-colors duration-200 hover:bg-black/85 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:left-4"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <polyline points="15 18 9 12 15 6" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); step(1) }}
+                      aria-label="Next"
+                      className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white/85 backdrop-blur-sm transition-colors duration-200 hover:bg-black/85 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:right-4"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Which of the set is on screen: the counter says "1 / 4", the
+                  thumbnails say which one without counting. */}
+              {lightbox.images.length > 1 && (
+                <div
+                  className="flex shrink-0 items-center justify-center gap-2 px-4 pb-4"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {lightbox.images.map((src, i) => (
+                    <button
+                      key={`${src}-${i}`}
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setLightbox((lb) => lb && { ...lb, index: i }) }}
+                      aria-label={`Show image ${i + 1} of ${lightbox.images.length}`}
+                      aria-current={i === lightbox.index ? 'true' : undefined}
+                      className={`h-12 w-12 overflow-hidden rounded-sm border-2 transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                        i === lightbox.index ? 'border-gold' : 'border-transparent opacity-50 hover:opacity-100'
+                      }`}
+                    >
+                      <img
+                        src={imgUrl(src, 160)}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Details column. A portrait poster leaves a wide column of black
+                either side of it; on a laptop this puts the event's own words
+                in that space — what it is, when it is on, how to ask about it
+                — instead of leaving it empty. */}
+            <aside
+              className="hidden w-80 shrink-0 flex-col justify-center border-l border-white/10 px-8 py-8 lg:flex xl:w-96"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                {lightbox.event.category && (
+                  <span className={`inline-block rounded-sm px-2.5 py-0.5 text-[9px] uppercase tracking-[0.25em] ${CATEGORY_COLOURS[lightbox.event.category] || 'bg-white/20 text-white'}`}>
+                    {lightbox.event.category}
+                  </span>
+                )}
+                {lightbox.event.date && (
+                  <p className="font-sans text-xs tracking-wide text-gold-light">{formatDate(lightbox.event.date)}</p>
+                )}
+              </div>
+              <h2 className="font-serif text-2xl leading-snug text-white xl:text-3xl">{lightbox.event.title}</h2>
+              <div className="my-5 h-px w-10 bg-gold" />
+              {lightbox.event.description && (
+                <p className="font-sans text-sm leading-relaxed text-white/70">{lightbox.event.description}</p>
+              )}
+              <a
+                href="#contact"
+                onClick={() => setLightbox(null)}
+                className="mt-8 inline-flex items-center gap-2 self-start border-b border-gold/40 pb-1 font-sans text-[10px] uppercase tracking-[0.25em] text-gold transition-colors duration-200 hover:border-gold hover:text-gold-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+              >
+                Enquire about this event
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </a>
+            </aside>
+
+          </div>
+        </div>,
+        document.body,
       )}
     </section>
   )

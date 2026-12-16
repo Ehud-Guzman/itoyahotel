@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useFocusTrap } from '../lib/useFocusTrap'
 import { srcSet } from '../lib/responsive'
 import { imgUrl, imgSrcSet } from '../lib/sanity'
@@ -27,7 +28,11 @@ export default function RoomModal({ room, onClose, onBookRoom }) {
 
   const images = room.images?.length ? room.images : (room.img ? [room.img] : [])
 
-  return (
+  // Portalled to <body>: the buttons that open this modal live inside a
+  // content-visibility wrapper (.section-cv), which is a containing block for
+  // position:fixed children — without the portal the overlay is sized to the
+  // section rather than to the screen.
+  return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
@@ -186,6 +191,7 @@ export default function RoomModal({ room, onClose, onBookRoom }) {
 
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

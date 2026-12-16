@@ -7,6 +7,7 @@
  * so this form can't be used to find out who has stayed here.
  */
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { FiX, FiDownload, FiAlertCircle, FiLoader, FiCheckCircle } from 'react-icons/fi'
 import { useFocusTrap } from '../lib/useFocusTrap'
 import { downloadReceipt } from '../lib/bookingReceipt'
@@ -46,7 +47,11 @@ export default function FindReceipt({ onClose }) {
     }
   }
 
-  return (
+  // Portalled to <body>: the footer that opens this sheet sits inside a
+  // content-visibility wrapper (.section-cv), which is a containing block for
+  // position:fixed children — without the portal the sheet is positioned
+  // against the footer instead of the screen.
+  return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
       {/* Clicking away dismisses: unlike the booking flow, nothing here is lost
           by doing it — the reference can be typed again. */}
@@ -159,6 +164,7 @@ export default function FindReceipt({ onClose }) {
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
